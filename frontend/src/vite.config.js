@@ -1,12 +1,17 @@
-import { defineConfig } from 'vite'
+import { fileURLToPath } from 'node:url'
+import { defineConfig, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
-const proxy = {
-  '/api/v1': { target: process.env.SEM_API_TARGET || 'http://127.0.0.1:8000', changeOrigin: true },
-}
+const configDir = fileURLToPath(new URL('.', import.meta.url))
 
-export default defineConfig({
-  plugins: [vue()],
-  server: { proxy },
-  preview: { proxy },
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, configDir, 'SEM_API_TARGET')
+  const target = process.env.SEM_API_TARGET || env.SEM_API_TARGET || 'http://127.0.0.1:8000'
+  const proxy = { '/api/v1': { target, changeOrigin: true } }
+
+  return {
+    plugins: [vue()],
+    server: { proxy },
+    preview: { proxy },
+  }
 })

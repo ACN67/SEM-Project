@@ -12,7 +12,7 @@ npm --prefix frontend/src run dev
 npm --prefix frontend/src run build
 ```
 
-开发与本地预览默认将同源的 `/api/v1` 转发到 `http://127.0.0.1:8000`。后端端口不同时，通过启动环境变量 `SEM_API_TARGET` 指定后端地址。生产部署静态服务指向 `frontend/src/dist/`，同源转发 `/api/v1`。页面使用散列路由，部署时可通过 Vite 的 `--base` 设置静态资源子路径。
+开发与本地预览默认将同源的 `/api/v1` 转发到 `http://127.0.0.1:8000`。后端端口不同时，在 `frontend/src/.env.local` 设置 `SEM_API_TARGET`，例如 `SEM_API_TARGET=http://127.0.0.1:18431`。启动命令中设置的同名环境变量优先。生产部署静态服务指向 `frontend/src/dist/`，同源转发 `/api/v1`。页面使用散列路由，部署时可通过 Vite 的 `--base` 设置静态资源子路径。
 
 ## 模块交接
 

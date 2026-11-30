@@ -47,3 +47,27 @@ jobs:
         env:
           W1_MYSQL_PORT: "3306"
         run: python -m unittest backend.tests.integration.test_orchestration_mysql -v
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend/src
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.14.0"
+          cache: npm
+          cache-dependency-path: frontend/src/package-lock.json
+      - name: Install locked frontend dependencies
+        run: npm ci
+      - name: Frontend unit and contract tests
+        run: npm test
+      - name: Production build
+        run: npm run build
+      - name: Install Chromium and system dependencies
+        run: npx playwright install --with-deps chromium
+      - name: Browser integration tests (mock API)
+        run: npm run test:e2e

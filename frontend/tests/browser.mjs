@@ -23,7 +23,8 @@ before(async () => {
   process.env.SEM_API_TARGET = 'http://127.0.0.1:' + backend.address().port
   vite = await createServer({
     root: fileURLToPath(new URL('../src', import.meta.url)),
-    server: { port: 0, host: '127.0.0.1', hmr: false },
+    // Vite treats port 0 as its default 5173, which can be reserved on Windows.
+    server: { port: Number(process.env.SEM_E2E_PORT || 18482), strictPort: true, host: '127.0.0.1', hmr: false },
   })
   await vite.listen()
   site = 'http://127.0.0.1:' + vite.httpServer.address().port

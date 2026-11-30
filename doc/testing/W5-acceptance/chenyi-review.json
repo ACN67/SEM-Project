@@ -1,0 +1,251 @@
+{
+  "schema_version": "1.0",
+  "reviewer": "陈易",
+  "review_date": "2026-11-29",
+  "status": "COMPLETED_WITH_OPEN_ITEMS",
+  "scope": [
+    "R01-R05 核心数值、统计口径与同比复算",
+    "PDF、XLSX 和网页文字转存的来源定位、发布日期与适用范围",
+    "R04 双侧证据边界与 R05 普通关税、反补贴税和产品范围区分"
+  ],
+  "cases": [
+    {
+      "case_id": "R01",
+      "status": "ACCEPTED",
+      "calculations": [
+        {
+          "name": "2024_yoy",
+          "source_metric_id": "r01-cn-nev-sales-2024",
+          "baseline": "949.5",
+          "current": "1286.6",
+          "unit": "万辆",
+          "unrounded_percent": "35.5028962611901000526592943654555",
+          "display_value": "35.50%",
+          "result": "PASS"
+        }
+      ],
+      "source_checks": [
+        {
+          "period": "2022",
+          "value": "688.7",
+          "evidence_key": "EV-R01-MIIT-2022-ANNUAL",
+          "result": "PASS"
+        },
+        {
+          "period": "2023",
+          "value": "949.5",
+          "evidence_key": "EV-R01-MIIT-2023-ANNUAL",
+          "result": "PASS"
+        },
+        {
+          "period": "2024",
+          "value": "1286.6",
+          "evidence_key": "EV-R01-MIIT-2024-ANNUAL",
+          "result": "PASS"
+        }
+      ],
+      "conclusion": "三个年度均采用全国新能源汽车销量口径，未插值；2024 年按原始披露精度复算并显示为 35.50%。"
+    },
+    {
+      "case_id": "R02",
+      "status": "ACCEPTED",
+      "calculations": [
+        {
+          "name": "byd_2024_yoy",
+          "source_metric_id": "r02-byd-r-and-d-2024",
+          "entity_id": "byd",
+          "baseline": "399.17743",
+          "current": "541.60964",
+          "unit": "亿元",
+          "unrounded_percent": "35.6814286819773352416242571630365",
+          "display_value": "35.68%",
+          "result": "PASS"
+        },
+        {
+          "name": "saic_2024_yoy",
+          "source_metric_id": "r02-saic-r-and-d-2024",
+          "entity_id": "saic",
+          "baseline": "220.1324649311",
+          "current": "218.130900453",
+          "unit": "亿元",
+          "unrounded_percent": "-0.9092545612145288940805757151820004",
+          "display_value": "-0.91%",
+          "result": "PASS"
+        }
+      ],
+      "source_checks": [
+        {
+          "entity_id": "byd",
+          "value_2023_yuan": "39917743000",
+          "value_2024_yuan": "54160964000",
+          "evidence_key": "EV-R02-BYD-CNINFO-P34",
+          "locator": "CNINFO 2024 年报 PDF 第 34 页“公司研发投入情况”",
+          "result": "PASS"
+        },
+        {
+          "entity_id": "saic",
+          "value_2023_yuan": "22013246493.11",
+          "value_2024_yuan": "21813090045.30",
+          "evidence_keys": [
+            "EV-R02-SAIC-2023-P13",
+            "EV-R02-SAIC-2024-P13"
+          ],
+          "locator": "两份年报 PDF 第 13 页“研发投入情况表”",
+          "result": "PASS"
+        }
+      ],
+      "conclusion": "两家公司均使用合并口径研发投入合计；未混用研发费用或上汽含主要合资企业的另一汇总口径。CNINFO 与本地 HKEX 比亚迪 PDF 版本不同，页码未混用。"
+    },
+    {
+      "case_id": "R03",
+      "status": "ACCEPTED",
+      "calculations": [
+        {
+          "name": "quarterly_yoy",
+          "source_metric_id": "r03-cn-nev-sales-2024-q1",
+          "period": "2024-Q1",
+          "baseline": "158.6",
+          "current": "209.0",
+          "unit": "万辆",
+          "unrounded_percent": "31.77805800756620428751576292559899",
+          "display_value": "31.78%",
+          "result": "PASS"
+        },
+        {
+          "name": "quarterly_yoy",
+          "source_metric_id": "r03-cn-nev-sales-2024-q2",
+          "period": "2024-Q2",
+          "baseline": "216.1",
+          "current": "285.4",
+          "unit": "万辆",
+          "unrounded_percent": "32.06848681166126793151318833873207",
+          "display_value": "32.07%",
+          "result": "PASS"
+        },
+        {
+          "name": "quarterly_yoy",
+          "source_metric_id": "r03-cn-nev-sales-2024-q3",
+          "period": "2024-Q3",
+          "baseline": "253.1",
+          "current": "337.6",
+          "unit": "万辆",
+          "unrounded_percent": "33.38601343342552350849466613986567",
+          "display_value": "33.39%",
+          "result": "PASS"
+        },
+        {
+          "name": "quarterly_yoy",
+          "source_metric_id": "r03-cn-nev-sales-2024-q4",
+          "period": "2024-Q4",
+          "baseline": "321.7",
+          "current": "454.6",
+          "unit": "万辆",
+          "unrounded_percent": "41.31178116257382654647186820018651",
+          "display_value": "41.31%",
+          "result": "PASS"
+        }
+      ],
+      "source_checks": [
+        {
+          "method": "相邻累计端点差分",
+          "evidence_count": 8,
+          "result": "PASS"
+        }
+      ],
+      "conclusion": "四季销量由工信部转载的中汽协累计值差分得到；四季同比均为正且逐季加快，未使用环比、插值或缺失季度补点。"
+    },
+    {
+      "case_id": "R04",
+      "status": "ACCEPTED_AS_LIMITED_CAPABILITY_MATCH",
+      "source_checks": [
+        {
+          "role": "industry_demand",
+          "evidence_key": "EV-R04-HEFEI-IMPL-P3",
+          "result": "PASS"
+        },
+        {
+          "role": "enterprise_capability",
+          "evidence_key": "EV-R04-GOTION-LAB-2023",
+          "result": "PASS"
+        }
+      ],
+      "conclusion": "合肥政策侧与企业测试能力侧证据均存在，可以表述为能力匹配候选；不能推出具体合作需求、采购订单、签约、接洽渠道或投资意向。"
+    },
+    {
+      "case_id": "R05",
+      "status": "ACCEPTED_FOR_DEFINED_SCOPE",
+      "calculations": [
+        {
+          "name": "2024_yoy",
+          "source_metric_id": "r05-germany-bev-registrations-2024",
+          "baseline": "524219",
+          "current": "380609",
+          "unit": "辆",
+          "unrounded_percent": "-27.39503909625557257558386857401201",
+          "display_value": "-27.40%",
+          "result": "PASS"
+        }
+      ],
+      "source_checks": [
+        {
+          "subject": "德国纯电乘用车新注册量",
+          "baseline": "524219",
+          "current": "380609",
+          "reported_change_percent": "-27.4",
+          "evidence_keys": [
+            "EV-R05-KBA-2023-XLSX-AL461",
+            "EV-R05-KBA-XLSX-AL488",
+            "EV-R05-KBA-PDF-P1"
+          ],
+          "result": "PASS"
+        },
+        {
+          "subject": "欧盟反补贴措施",
+          "evidence_key": "EV-R05-EU-ANTISUBSIDY",
+          "applies_to_china_origin_bev": true,
+          "effective_from": "2024-10-30",
+          "result": "PASS"
+        },
+        {
+          "subject": "普通关税",
+          "evidence_key": "EV-R05-EU-CN-2025",
+          "cn_code": "8703 80 10",
+          "result": "PASS"
+        }
+      ],
+      "conclusion": "KBA 指标只代表德国纯电乘用车注册量，不代表进口量或中国品牌份额；普通关税与反补贴税分别表述，不计算为完整进口税负。"
+    }
+  ],
+  "ordinary_tariff": {
+    "evidence_key": "EV-R05-EU-CN-2025",
+    "regulation": "Commission Implementing Regulation (EU) 2024/2522",
+    "cn_code": "8703 80 10",
+    "product_scope": "new vehicles with only electric motor for propulsion under heading 8703",
+    "ordinary_rate_pct": 10,
+    "effective_from": "2025-01-01",
+    "case_as_of": "2025-01-06",
+    "origin_scope": "普通关税税率不限于中国原产；中国原产适用范围属于另一项反补贴措施 EU 2024/2754。",
+    "excluded_from_rate": [
+      "反补贴税",
+      "增值税",
+      "其他税费和完整进口成本"
+    ],
+    "source_representation": "gateway-text-rendition",
+    "text_sha256": "3b5d9123c6e5a819f21b45eece699b8a64d6df77893c8ff9e7dc2058cfa6f7cc",
+    "rendition_sha256": "106319dd7fed6a0d1bddec0f3b19105d483c42be909bd76941d7d4650d2c0845",
+    "source_limitation": "已核对官方文字转存及稳定哈希；原始 PDF 文件字节及其哈希仍未取得。",
+    "status": "PASS_FOR_DEFINED_SCOPE"
+  },
+  "open_items": [
+    {
+      "case_id": "R04",
+      "issue": 12,
+      "remaining": "仍缺具体合作需求、公开采购、接洽渠道或投资意向证据，以及合肥规划的正式原件替换。"
+    },
+    {
+      "case_id": "R05",
+      "issue": 11,
+      "remaining": "正式网页证据采用仍需团队签收；当前复核通过文字转存和稳定哈希完成。"
+    }
+  ]
+}

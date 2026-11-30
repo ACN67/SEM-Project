@@ -2,36 +2,41 @@
   {
     "case_id": "R01",
     "machine_verification": "PASS",
-    "independent_review": "PENDING_ASTRA_REVIEW",
-    "acceptance": "READY_FOR_REVIEW",
-    "evidence": "five-case-results.json"
+    "independent_review": "CHENYI_REVIEWED_2026-11-29",
+    "acceptance": "ACCEPTED",
+    "evidence": "five-case-results.json",
+    "review_record": "chenyi-review.json"
   },
   {
     "case_id": "R02",
     "machine_verification": "PASS",
-    "independent_review": "PENDING_ASTRA_REVIEW",
-    "acceptance": "READY_FOR_REVIEW",
-    "evidence": "five-case-results.json"
+    "independent_review": "CHENYI_REVIEWED_2026-11-29",
+    "acceptance": "ACCEPTED",
+    "evidence": "five-case-results.json",
+    "review_record": "chenyi-review.json"
   },
   {
     "case_id": "R03",
     "machine_verification": "PASS",
-    "independent_review": "PENDING_ASTRA_REVIEW",
-    "acceptance": "READY_FOR_REVIEW",
-    "evidence": "five-case-results.json"
+    "independent_review": "CHENYI_REVIEWED_2026-11-29",
+    "acceptance": "ACCEPTED",
+    "evidence": "five-case-results.json",
+    "review_record": "chenyi-review.json"
   },
   {
     "case_id": "R04",
     "machine_verification": "PASS",
-    "independent_review": "PENDING_ASTRA_REVIEW",
-    "acceptance": "READY_FOR_REVIEW",
-    "evidence": "five-case-results.json"
+    "independent_review": "CHENYI_REVIEWED_2026-11-29",
+    "acceptance": "ACCEPTED_AS_LIMITED_CAPABILITY_MATCH",
+    "evidence": "five-case-results.json",
+    "review_record": "chenyi-review.json"
   },
   {
     "case_id": "R05",
     "machine_verification": "PASS",
-    "independent_review": "PENDING_ASTRA_REVIEW",
-    "acceptance": "READY_FOR_REVIEW",
-    "evidence": "five-case-results.json"
+    "independent_review": "CHENYI_REVIEWED_2026-11-29",
+    "acceptance": "ACCEPTED_FOR_DEFINED_SCOPE",
+    "evidence": "five-case-results.json",
+    "review_record": "chenyi-review.json"
   }
 ]

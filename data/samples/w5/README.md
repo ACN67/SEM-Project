@@ -6,7 +6,7 @@
 
 指标复核：陈易
 
-来源、真实服务复验与逐项采用说明见 doc/testing/W5-acceptance/README.md；本轮编制后交 Astra 独立复核。
+来源、真实服务复验与逐项采用说明见 doc/testing/W5-acceptance/README.md。陈易于2026-11-29完成五类指标、计算和核心证据适用范围复核，结构化记录见 `doc/testing/W5-acceptance/chenyi-review.json`；R04合作意向与正式网页来源采用仍保留开放项。
 
 本目录固定 R01-R05 的指标、证据定位、预期计算、预期结论和缺口案例。大体积 PDF/XLSX 不进入仓库，只登记稳定 URL、文件哈希和页/单元格定位。
 

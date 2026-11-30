@@ -250,13 +250,37 @@ test('dirty chapter guards history traversal, navigation links and reload', asyn
     }
     await stay(() => page.evaluate(() => history.forward()))
     await stay(() => page.evaluate(() => history.back()))
-    const home = page.getByRole('navigation', { name: '主导航' }).getByRole('link', { name: '报告列表' })
+    const home = page.getByRole('navigation', { name: '主导航' }).getByRole('link', { name: '我的报告' })
     await stay(() => home.click())
     await stay(() => page.evaluate(() => { setTimeout(() => location.reload(), 0) }), 'beforeunload')
 
     page.once('dialog', (dialog) => dialog.accept())
     await home.click()
     await page.getByRole('heading', { name: '报告列表', exact: true }).waitFor()
+  } finally {
+    await page.close()
+  }
+})
+
+test('landing navigation, demo source and report creation on desktop and mobile', async () => {
+  const page = await browser.newPage()
+  try {
+    for (const width of [1280, 390]) {
+      await page.setViewportSize({ width, height: 850 })
+      await open(page, '')
+      const nav = page.getByRole('navigation', { name: '主导航' })
+      assert.deepEqual(await nav.getByRole('link').allTextContents(), ['演示', '我的报告', '新建报告', '首页'])
+      assert.equal(await nav.getByRole('link', { name: '首页' }).getAttribute('aria-current'), 'page')
+      assert.equal(await page.getByRole('article').count(), 3)
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
+      await page.getByRole('link', { name: '建立报告' }).click()
+      await page.waitForURL('**/#/new')
+      await nav.getByRole('link', { name: '演示' }).click()
+      await page.getByText('查看本段数据来源').click()
+      await hasText(page, '120 辆')
+      await nav.getByRole('link', { name: '我的报告' }).click()
+      await page.getByRole('heading', { name: '全部报告' }).waitFor()
+    }
   } finally {
     await page.close()
   }

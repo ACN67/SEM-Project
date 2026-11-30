@@ -96,7 +96,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <a class="back-link" href="#/">← 报告列表</a>
+  <a class="back-link" href="#/reports">← 报告列表</a>
   <section class="hero">
     <div>
       <h1>任务详情</h1>

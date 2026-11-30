@@ -133,7 +133,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <a class="back-link" href="#/">← 报告列表</a>
+  <a class="back-link" href="#/reports">← 报告列表</a>
   <section class="hero">
     <div><h1>新建报告</h1><p>选择研究类型，按模板填写报告范围。</p></div>
   </section>

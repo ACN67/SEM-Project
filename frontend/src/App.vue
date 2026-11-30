@@ -1,7 +1,9 @@
 <script setup>
 import { computed } from 'vue'
 import { routeFor, useRoute } from './stores/navigation.js'
-import HomePage from './pages/HomePage.vue'
+import LandingPage from './pages/LandingPage.vue'
+import DemoPage from './pages/DemoPage.vue'
+import ReportsPage from './pages/HomePage.vue'
 import CreatePage from './pages/CreatePage.vue'
 import JobPage from './pages/JobPage.vue'
 import ReaderPage from './pages/ReaderPage.vue'
@@ -15,22 +17,26 @@ const route = computed(() => routeFor(hash.value))
     <div class="topbar-inner">
       <a class="brand" href="#/">
         <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
-        <span>产业研究工作台</span>
+        <span>产业智能报告自动生成系统</span>
       </a>
       <nav class="topnav" aria-label="主导航">
-        <a href="#/" :aria-current="route.page === 'home' ? 'page' : undefined">报告列表</a>
+        <a href="#/demo" :aria-current="route.page === 'demo' ? 'page' : undefined">演示</a>
+        <a href="#/reports" :aria-current="route.page === 'reports' ? 'page' : undefined">我的报告</a>
         <a href="#/new" :aria-current="route.page === 'new' ? 'page' : undefined">新建报告</a>
+        <a href="#/" :aria-current="route.page === 'home' ? 'page' : undefined">首页</a>
       </nav>
     </div>
   </header>
-  <main class="shell">
-    <HomePage v-if="route.page === 'home'" key="home" />
+  <main :class="{ shell: route.page !== 'home' }">
+    <LandingPage v-if="route.page === 'home'" />
+    <DemoPage v-else-if="route.page === 'demo'" />
+    <ReportsPage v-else-if="route.page === 'reports'" />
     <CreatePage v-else-if="route.page === 'new'" key="new" />
     <JobPage v-else-if="route.page === 'job'" :key="hash" :job-id="route.jobId" />
     <ReaderPage v-else-if="route.page === 'reader'" :key="hash" :report-id="route.reportId" :version-id="route.versionId" />
     <section v-else class="panel empty">
       <h1>页面不存在</h1>
-      <a href="#/" class="button">返回报告列表</a>
+      <a href="#/reports" class="button">返回报告列表</a>
     </section>
   </main>
 </template>

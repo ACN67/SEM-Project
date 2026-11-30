@@ -80,7 +80,7 @@ export function routeFor(hash) {
   try {
     const parts = hash.slice(1).split('/').slice(1).map(decodeURIComponent)
     if (parts.length === 1 && !parts[0]) return { page: 'home' }
-    if (parts.length === 1 && parts[0] === 'new') return { page: 'new' }
+    if (parts.length === 1 && ['demo', 'reports', 'new'].includes(parts[0])) return { page: parts[0] }
     if (parts.length === 2 && parts[0] === 'jobs' && parts[1]) {
       return { page: 'job', jobId: parts[1] }
     }

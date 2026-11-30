@@ -19,6 +19,8 @@ ROOT = Path(__file__).resolve().parents[3]
 W5 = ROOT / "data/samples/w5"
 ACCEPTANCE = ROOT / "data/samples/acceptance_metrics.json"
 TEMPLATES = ROOT / "templates/content"
+W5_REVIEW = ROOT / "doc/testing/W5-acceptance/chenyi-review.json"
+W5_CHECKLIST = ROOT / "doc/testing/W5-acceptance/checklist.json"
 
 
 def read_json(path: Path) -> dict:
@@ -95,6 +97,10 @@ class AcceptancePackTests(unittest.TestCase):
         }
         cls.cases = {
             case["case_id"]: case for case in cls.cases_doc["cases"]
+        }
+        cls.review = read_json(W5_REVIEW)
+        cls.checklist = {
+            item["case_id"]: item for item in read_json(W5_CHECKLIST)
         }
         cls.service = QualityService()
 
@@ -268,6 +274,56 @@ class AcceptancePackTests(unittest.TestCase):
             with self.subTest(case_id=case_id):
                 result = self.assert_expected_metrics(case_id)
                 self.assertEqual(result.gaps, [])
+
+    def test_chenyi_review_covers_every_case_and_matches_calculations(self):
+        self.assertEqual(self.review["reviewer"], "陈易")
+        self.assertEqual(self.review["review_date"], "2026-11-29")
+        reviewed = {item["case_id"]: item for item in self.review["cases"]}
+        self.assertEqual(set(reviewed), {"R01", "R02", "R03", "R04", "R05"})
+        self.assertEqual(
+            {
+                case_id: item["acceptance"]
+                for case_id, item in self.checklist.items()
+            },
+            {
+                case_id: item["status"] for case_id, item in reviewed.items()
+            },
+        )
+        for case_id, review in reviewed.items():
+            with self.subTest(case_id=case_id):
+                self.assertEqual(
+                    self.checklist[case_id]["independent_review"],
+                    "CHENYI_REVIEWED_2026-11-29",
+                )
+                self.assertEqual(
+                    self.checklist[case_id]["review_record"],
+                    "chenyi-review.json",
+                )
+                derived = {
+                    metric.metric_id: format_percent(Decimal(metric.value))
+                    for metric in self.calculate(case_id).metrics
+                    if metric.formula_id == "yoy_pct"
+                }
+                for calculation in review.get("calculations", []):
+                    self.assertEqual(
+                        derived[f"yoy:{calculation['source_metric_id']}"],
+                        calculation["display_value"],
+                    )
+
+        tariff = self.review["ordinary_tariff"]
+        self.assertEqual(tariff["evidence_key"], "EV-R05-EU-CN-2025")
+        self.assertEqual(tariff["cn_code"], "8703 80 10")
+        self.assertEqual(tariff["ordinary_rate_pct"], 10)
+        self.assertEqual(tariff["effective_from"], "2025-01-01")
+        self.assertLessEqual(
+            date.fromisoformat(tariff["effective_from"]),
+            date.fromisoformat(tariff["case_as_of"]),
+        )
+        self.assertIn("反补贴税", tariff["excluded_from_rate"])
+        evidence = self.evidence_records[tariff["evidence_key"]]
+        self.assertEqual(evidence["review_status"], "PASS")
+        self.assertEqual(evidence["effective_from"], tariff["effective_from"])
+        self.assertIn("10%", evidence["excerpt"])
 
     def test_case_evidence_was_public_by_the_research_cutoff(self):
         for case in self.cases.values():

@@ -304,6 +304,9 @@ class OrchestrationService:
         lost = self.store.fail_stale_jobs(now - WORKER_LOST_AFTER, now)
         for job_id in lost:
             logger.warning("job %s marked WORKER_LOST", job_id)
+            job = self.store.get_job(job_id)
+            if job is not None:
+                self._mirror_job_status(job.report_id, job_id, "FAILED", now)
         result = {"job": None, "export": None, "ingest": 0, "lost": lost}
         result["ingest"] = self._process_ingests()
         job = self.store.claim_next_queued(now)
@@ -334,6 +337,7 @@ class OrchestrationService:
     def _execute_job(self, claimed: JobRecord) -> None:
         job_id = claimed.job_id
         self.store.heartbeat_job(job_id, self.clock())
+        self._mirror_job_status(claimed.report_id, job_id, "RUNNING", self.clock())
         self._load_pack(claimed)
         if claimed.frozen is None or not claimed.chapters:
             planned = self._plan_job(claimed)
@@ -786,7 +790,15 @@ class OrchestrationService:
                 "INVALID_JOB_STATE", "任务已结束，不能取消。",
                 current_status=job.status,
             )
+        self._mirror_job_status(cancelled.report_id, job_id, "CANCELLED", self.clock())
         return self.job_detail(cancelled)
+
+    def _mirror_job_status(self, report_id: str, job_id: str, status: str,
+                           now: datetime) -> None:
+        """Keep the report's status mirror in step with its latest job."""
+        report = self.store.get_report(report_id)
+        if report is not None and report.latest_job_id == job_id:
+            self.store.set_report_job(report_id, job_id, status, now)
 
     # ------------------------------------------------------------------
     # Exports

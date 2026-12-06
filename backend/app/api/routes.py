@@ -1,4 +1,4 @@
-"""HTTP routes implementing 接口规范 v1.0 (chapter editing deferred to R12)."""
+"""HTTP routes implementing 接口规范 v1.0."""
 from __future__ import annotations
 
 import hmac
@@ -247,6 +247,29 @@ def get_asset(request: Request, report_id: str, version_id: str, asset_id: str):
             retryable=False, details={"asset_id": asset_id},
         ))
     return FileResponse(path, media_type="image/png", filename=f"{asset_id}.png")
+
+
+@reports_router.patch(
+    "/reports/{report_id}/chapters/{chapter_id}", response_model=m.Edited,
+)
+def edit_chapter(request: Request, report_id: str, chapter_id: str, body: m.Edit):
+    return _services(request).orchestration.edit_chapter(report_id, chapter_id, body)
+
+
+@reports_router.post(
+    "/reports/{report_id}/chapters/{chapter_id}/regenerate",
+    status_code=202, response_model=m.JobAccepted,
+)
+def regenerate_chapter(
+    request: Request,
+    report_id: str,
+    chapter_id: str,
+    body: m.Rewrite,
+    idempotency_key: Annotated[str, Header(alias="Idempotency-Key", min_length=1, max_length=128)],
+):
+    return _services(request).orchestration.regenerate_chapter(
+        report_id, chapter_id, body, idempotency_key,
+    )
 
 
 @jobs_router.get("/jobs/{job_id}", response_model=m.JobDetail)

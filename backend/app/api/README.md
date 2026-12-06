@@ -1,7 +1,7 @@
 # Application verification
 
 Start with `python -m uvicorn backend.app.main:create_app --factory --port 8000`.
-Production requires DATABASE_URL, knowledge dependencies/model cache and migrations 010, 011, 012, 020. Reapply idempotent migration 020 to create project_budget on an existing database. Configure MODEL_* for real generation; missing model configuration selects explicitly labeled fixed answers.
+Production requires DATABASE_URL, knowledge dependencies/model cache and migrations 010, 011, 012, 020 and 021. Reapply idempotent migration 020 to create project_budget on an existing database; apply 021 once for chapter rewrite jobs. Configure MODEL_* for real generation; missing model configuration selects explicitly labeled fixed answers.
 
 Set INGEST_LABELS_JSON to administrator-provided JSON for the current upload batch, for example {"industries":["新能源汽车"],"regions":["中国"]}. Industry currently supports one value per document. Configure labels before processing uploads from a different subject or region; do not remove report query filters. Existing READY records are immutable and are not relabeled by changing this setting. No public request schema was changed.
 

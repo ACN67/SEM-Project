@@ -28,6 +28,8 @@ from .store import (
     JobRecord,
     ReportRecord,
     idempotency_conflict,
+    report_busy,
+    version_conflict,
 )
 
 _UTC = timezone.utc
@@ -94,7 +96,7 @@ def _cost(value) -> Decimal:
 
 
 class MySqlStore:
-    """Store implementation backed by the 020_report_orchestration tables."""
+    """Store implementation backed by the 020/021 report orchestration tables."""
 
     def __init__(self, connect, *, document_connect=None):
         self._connect = connect
@@ -154,17 +156,31 @@ class MySqlStore:
             )
 
     # -- jobs -------------------------------------------------------------
+    @staticmethod
+    def _lock_report_version(cursor, report_id: str, base_version_id: str) -> None:
+        """Serialize with other writers; refuse when the base is no longer current."""
+        cursor.execute(
+            "SELECT current_version_id FROM reports WHERE report_id=%s FOR UPDATE",
+            (report_id,),
+        )
+        row = cursor.fetchone()
+        current = row["current_version_id"] if row else None
+        if current != base_version_id:
+            raise version_conflict(current)
+
     def _insert_job(self, cursor, job: JobRecord, now: datetime) -> None:
         cursor.execute(
             "INSERT INTO jobs (job_id, report_id, run_id, previous_job_id, status, stage,"
             " spec_json, frozen_json, context_json, result_version_id, estimated_cost_cny,"
-            " heartbeat_at, error_json, created_at, updated_at)"
-            " VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+            " heartbeat_at, error_json, created_at, updated_at,"
+            " base_version_id, rewrite_scope, target_chapter_id)"
+            " VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
             (job.job_id, job.report_id, job.run_id, job.previous_job_id, job.status, job.stage,
              _dump(job.spec), _dump(job.frozen), _dump(job.context), job.result_version_id,
              str(job.estimated_cost_cny),
              _naive(job.heartbeat_at) if job.heartbeat_at else None,
-             _dump(job.error), _naive(now), _naive(now)),
+             _dump(job.error), _naive(now), _naive(now),
+             job.base_version_id, job.rewrite_scope, job.target_chapter_id),
         )
         for chapter in job.chapters:
             self._insert_chapter(cursor, job.job_id, chapter)
@@ -218,6 +234,8 @@ class MySqlStore:
             heartbeat_at=_aware(row["heartbeat_at"]), error=_error(row["error_json"]),
             created_at=_aware(row["created_at"]), updated_at=_aware(row["updated_at"]),
             chapters=chapters,
+            base_version_id=row["base_version_id"], rewrite_scope=row["rewrite_scope"],
+            target_chapter_id=row["target_chapter_id"],
         )
 
     def get_job(self, job_id: str) -> JobRecord | None:
@@ -384,11 +402,14 @@ class MySqlStore:
             return [row["document_version_id"] for row in cursor.fetchall()]
 
     # -- versions ---------------------------------------------------------
-    def save_version(self, document: m.ReportDocument, *, make_current: bool, now: datetime) -> None:
+    def save_version(self, document: m.ReportDocument, *, make_current: bool, now: datetime,
+                     base_version_id: str | None = None) -> None:
         with self._connect() as connection:
             connection.begin()
             try:
                 with connection.cursor() as cursor:
+                    if base_version_id is not None:
+                        self._lock_report_version(cursor, document.report_id, base_version_id)
                     cursor.execute("SELECT document_json FROM report_versions WHERE version_id=%s FOR UPDATE", (document.version_id,))
                     existing=cursor.fetchone()
                     if existing:
@@ -617,6 +638,63 @@ class MySqlStore:
                 raise
             return accepted
 
+    def begin_rewrite(self, guard: IdempotencyRequest, job: JobRecord,
+                      accepted: dict, now: datetime) -> dict:
+        """Accept a chapter rewrite; the report row serializes the whole decision."""
+        with self._connect() as connection:
+            connection.begin()
+            try:
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        "SELECT latest_job_id, current_version_id FROM reports WHERE report_id=%s FOR UPDATE",
+                        (job.report_id,),
+                    )
+                    report = cursor.fetchone()
+                    if report is None:
+                        raise KeyError(job.report_id)
+                    replay = self._guarded(cursor, guard)
+                    if replay is not None:
+                        connection.commit()
+                        return replay
+                    if report["latest_job_id"] is not None:
+                        # The job row is the truth; the report mirror can lag behind.
+                        cursor.execute(
+                            "SELECT status FROM jobs WHERE job_id=%s",
+                            (report["latest_job_id"],),
+                        )
+                        latest = cursor.fetchone()
+                        if latest is not None and latest["status"] in ("QUEUED", "RUNNING"):
+                            raise report_busy()
+                    if report["current_version_id"] != job.base_version_id:
+                        raise version_conflict(report["current_version_id"])
+                    self._insert_job(cursor, job, now)
+                    cursor.execute(
+                        "UPDATE reports SET latest_job_id=%s,job_status='QUEUED',updated_at=%s"
+                        " WHERE report_id=%s",
+                        (job.job_id, _naive(now), job.report_id),
+                    )
+                    self._store_guard(cursor, guard, accepted)
+                connection.commit()
+            except Exception:
+                connection.rollback()
+                raise
+            return accepted
+
+    def replay(self, guard: IdempotencyRequest) -> dict | None:
+        """Advisory read; begin_* re-check the key inside their own transaction."""
+        with self._connect() as connection, connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT request_hash, response_json FROM idempotency_keys"
+                " WHERE operation=%s AND target_id=%s AND idempotency_key=%s",
+                (guard.operation, guard.target_id, guard.key),
+            )
+            row = cursor.fetchone()
+        if row is None:
+            return None
+        if row["request_hash"] != guard.hash or row["response_json"] is None:
+            raise idempotency_conflict()
+        return json.loads(row["response_json"])
+
     # -- documents --------------------------------------------------------
     def ready_version_ids(self) -> list[str]:
         with self._document_connect() as connection, connection.cursor() as cursor:
@@ -739,16 +817,20 @@ class MySqlStore:
             c.begin()
             try:
                 with c.cursor() as q:
-                    q.execute("SELECT status,run_id,report_id FROM jobs WHERE job_id=%s FOR UPDATE", (job_id,))
+                    q.execute("SELECT status,run_id,report_id,base_version_id FROM jobs WHERE job_id=%s FOR UPDATE", (job_id,))
                     job = q.fetchone()
                     if not job or job['status'] != 'RUNNING' or job['run_id'] != run_id:
                         c.rollback()
                         return False
-                    q.execute("SELECT latest_job_id FROM reports WHERE report_id=%s FOR UPDATE", (job['report_id'],))
-                    if q.fetchone()['latest_job_id'] != job_id:
+                    q.execute("SELECT latest_job_id,current_version_id FROM reports WHERE report_id=%s FOR UPDATE", (job['report_id'],))
+                    report = q.fetchone()
+                    if report['latest_job_id'] != job_id:
                         c.rollback()
                         return False
                     publish = document is not None and status != 'FAILED'
+                    # A stale rewrite result must never replace a newer edit (R12).
+                    if job['base_version_id'] and publish and report['current_version_id'] != job['base_version_id']:
+                        raise version_conflict(report['current_version_id'])
                     if document is not None:
                         if document.report_id != job['report_id'] or document.run_id != run_id:
                             raise ValueError("snapshot owner mismatch")

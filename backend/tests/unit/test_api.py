@@ -226,5 +226,174 @@ class ReportLifecycleTests(ApiTestBase):
         self.assertEqual(missing.status_code, 404)
 
 
+class ChapterEditAndRewriteRoutesTests(ApiTestBase):
+    """R12 routes: shapes follow the contract fixtures edit_response/conflict."""
+
+    def setUp(self):
+        super().setUp()
+        created = self.client.post(
+            "/api/v1/reports", json=fixture_request("R01"),
+            headers={"Idempotency-Key": "key-1"},
+        ).json()
+        self.report_id = created["report_id"]
+        job = self._run(created["job_id"])
+        self.assertEqual(job["status"], "COMPLETED", job.get("error"))
+        self.v1 = job["result_version_id"]
+        document = self.client.get(
+            f"/api/v1/reports/{self.report_id}/versions/{self.v1}",
+        ).json()
+        self.blocks = next(
+            chapter["blocks"] for chapter in document["chapters"]
+            if chapter["chapter_id"] == "market"
+        )
+
+    def _run(self, job_id: str) -> dict:
+        for _ in range(40):
+            self.stack.orchestration.run_cycle()
+            body = self.client.get(f"/api/v1/jobs/{job_id}").json()
+            if body["status"] in ("COMPLETED", "COMPLETED_WITH_WARNINGS", "FAILED", "CANCELLED"):
+                return body
+        raise AssertionError("job did not finish")
+
+    def _reworded(self) -> list[dict]:
+        blocks = [dict(block) for block in self.blocks]
+        next(block for block in blocks if block["type"] == "paragraph")["text"] = (
+            "本段为人工修订的市场规模分析。"
+        )
+        return blocks
+
+    def _patch(self, chapter_id: str, body: dict):
+        return self.client.patch(
+            f"/api/v1/reports/{self.report_id}/chapters/{chapter_id}", json=body,
+        )
+
+    def _regenerate(self, chapter_id: str, body: dict, key: str):
+        return self.client.post(
+            f"/api/v1/reports/{self.report_id}/chapters/{chapter_id}/regenerate",
+            json=body, headers={"Idempotency-Key": key},
+        )
+
+    def test_edit_route_matches_the_contract_examples(self):
+        response = self._patch("market", {"base_version_id": self.v1, "blocks": self._reworded()})
+        self.assertEqual(response.status_code, 200, response.text)
+        edited = response.json()
+        self.assertEqual(set(edited), {"new_version_id", "stale_chapter_ids", "exportable"})
+        self.assertEqual(edited["stale_chapter_ids"], ["summary", "trend", "conclusion"])
+        self.assertFalse(edited["exportable"])
+        # A second edit against the superseded base mirrors conflict.json.
+        stale = self._patch("market", {"base_version_id": self.v1, "blocks": self._reworded()})
+        self.assertEqual(stale.status_code, 409)
+        self.assertEqual(
+            stale.json()["error"],
+            {"code": "REPORT_VERSION_CONFLICT", "message": "报告已有更新，请刷新后重新操作。",
+             "retryable": False, "details": {"current_version_id": edited["new_version_id"]}},
+        )
+        base = edited["new_version_id"]
+        missing = self._patch("missing", {"base_version_id": base, "blocks": self._reworded()})
+        self.assertEqual((missing.status_code, missing.json()["error"]["code"]),
+                         (404, "RESOURCE_NOT_FOUND"))
+        malformed = self._patch("market", {
+            "base_version_id": base, "blocks": [{"type": "paragraph", "block_id": "b1"}],
+        })
+        self.assertEqual((malformed.status_code, malformed.json()["error"]["code"]),
+                         (422, "VALIDATION_ERROR"))
+        unresolved = self._patch("market", {"base_version_id": base, "blocks": self._reworded() + [{
+            "type": "paragraph", "block_id": "p_new", "text": "新增段落。",
+            "evidence_ids": ["EV-NOT-IN-VERSION"], "metric_ids": [],
+        }]})
+        self.assertEqual(unresolved.status_code, 422)
+        self.assertEqual(unresolved.json()["error"]["details"]["errors"][0]["path"], "/blocks/2")
+        # Only the first edit produced a version; it is current and not exportable.
+        summary = self.client.get(f"/api/v1/reports/{self.report_id}").json()
+        self.assertEqual(summary["current_version_id"], base)
+        versions = self.client.get(f"/api/v1/reports/{self.report_id}/versions").json()
+        self.assertEqual((versions["total"], versions["items"][0]["parent_version_id"]),
+                         (2, self.v1))
+        refused = self.client.post(
+            f"/api/v1/reports/{self.report_id}/versions/{base}/exports",
+            json={"format": "docx"}, headers={"Idempotency-Key": "export-stale"},
+        )
+        self.assertEqual((refused.status_code, refused.json()["error"]["code"]),
+                         (409, "REPORT_NOT_EXPORTABLE"))
+
+    def test_regenerate_route_replays_its_key_and_accepts_one_job_per_report(self):
+        body = {"base_version_id": self.v1, "scope": "chapter"}
+        missing = self.client.post(
+            f"/api/v1/reports/{self.report_id}/chapters/market/regenerate", json=body,
+        )
+        self.assertEqual((missing.status_code, missing.json()["error"]["code"]),
+                         (422, "VALIDATION_ERROR"))
+        accepted = self._regenerate("market", body, "rewrite-1")
+        self.assertEqual(accepted.status_code, 202, accepted.text)
+        self.assertEqual(set(accepted.json()),
+                         {"job_id", "report_id", "previous_job_id", "status_url"})
+        replay = self._regenerate("market", body, "rewrite-1")
+        self.assertEqual((replay.status_code, replay.json()), (202, accepted.json()))
+        conflict = self._regenerate(
+            "market", {"base_version_id": self.v1, "scope": "dependents"}, "rewrite-1",
+        )
+        self.assertEqual((conflict.status_code, conflict.json()["error"]["code"]),
+                         (409, "IDEMPOTENCY_CONFLICT"))
+        busy = self._regenerate("trend", body, "rewrite-2")
+        self.assertEqual((busy.status_code, busy.json()["error"]["code"]),
+                         (409, "INVALID_JOB_STATE"))
+        job = self._run(accepted.json()["job_id"])
+        # Fixed answers reproduce the text, so no dependent turns stale.
+        self.assertEqual((job["status"], job["result_version_id"] is not None),
+                         ("COMPLETED", True))
+        preview = self.client.get(
+            f"/api/v1/jobs/{accepted.json()['job_id']}/chapters/trend",
+        ).json()
+        self.assertEqual(preview["status"], "SUCCEEDED")
+        document = self.client.get(
+            f"/api/v1/reports/{self.report_id}/versions/{job['result_version_id']}",
+        ).json()
+        self.assertEqual(
+            (document["parent_version_id"], document["stale_chapter_ids"], document["exportable"]),
+            (self.v1, [], True),
+        )
+        nothing = self._regenerate(
+            "market", {"base_version_id": job["result_version_id"], "scope": "dependents"},
+            "rewrite-3",
+        )
+        self.assertEqual((nothing.status_code, nothing.json()["error"]["code"]),
+                         (409, "INVALID_JOB_STATE"))
+        superseded = self._regenerate("market", body, "rewrite-4")
+        self.assertEqual((superseded.status_code, superseded.json()["error"]["code"],
+                          superseded.json()["error"]["details"]),
+                         (409, "REPORT_VERSION_CONFLICT",
+                          {"current_version_id": job["result_version_id"]}))
+        summary = self.client.get(f"/api/v1/reports/{self.report_id}").json()
+        self.assertEqual(
+            (summary["current_version_id"], summary["latest_job_id"], summary["status"]),
+            (job["result_version_id"], accepted.json()["job_id"], "COMPLETED"),
+        )
+
+    def test_edit_then_dependents_rewrite_restores_export(self):
+        edited = self._patch(
+            "market", {"base_version_id": self.v1, "blocks": self._reworded()},
+        ).json()
+        accepted = self._regenerate(
+            "market", {"base_version_id": edited["new_version_id"], "scope": "dependents"},
+            "rewrite-1",
+        )
+        self.assertEqual(accepted.status_code, 202, accepted.text)
+        job = self._run(accepted.json()["job_id"])
+        self.assertEqual(job["status"], "COMPLETED", job.get("error"))
+        document = self.client.get(
+            f"/api/v1/reports/{self.report_id}/versions/{job['result_version_id']}",
+        ).json()
+        self.assertEqual((document["stale_chapter_ids"], document["exportable"]), ([], True))
+        export = self.client.post(
+            f"/api/v1/reports/{self.report_id}/versions/{document['version_id']}/exports",
+            json={"format": "docx"}, headers={"Idempotency-Key": "export-1"},
+        )
+        self.assertEqual(export.status_code, 202, export.text)
+        self.stack.orchestration.run_cycle()
+        download = self.client.get(f"/api/v1/exports/{export.json()['export_id']}/download")
+        self.assertEqual(download.status_code, 200)
+        self.assertIn("wordprocessing", download.headers["content-type"])
+
+
 if __name__ == "__main__":
     unittest.main()

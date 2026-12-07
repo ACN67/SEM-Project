@@ -2,8 +2,21 @@
   "schema_version": "1.0",
   "baseline": {
     "date": "2026-12-07",
-    "main_commit": "efe6997"
+    "main_commit": "8db1235"
   },
+  "runs": [
+    {
+      "run_id": "quality-main-2026-12-07",
+      "date": "2026-12-07",
+      "commit": "8db1235",
+      "unit_tests": 194,
+      "contract_tests": 6,
+      "contract_schema_check": "PASS",
+      "static_check": "PASS",
+      "result": "PASS",
+      "scope": "陈易质量模块及其 W8-W9 证据索引在主分支上的自动化回归"
+    }
+  ],
   "overall_status": "IN_PROGRESS",
   "tests": [
     {
@@ -203,10 +216,11 @@
         "R12"
       ],
       "status": "BLOCKED",
-      "passed_scope": "PR #27 已实现编辑、重写、下游过期、版本冲突、幂等和编辑/重写并发守护；其分支自动化测试通过。",
+      "passed_scope": "PR #27 已合并，编辑、重写、下游过期、版本冲突、幂等和编辑/重写并发守护的自动化测试通过；已知摘要继承缺陷仍使需求验收阻塞。",
       "evidence": [
         "https://github.com/ACN67/SEM-Project/pull/27",
-        "https://github.com/ACN67/SEM-Project/pull/27#pullrequestreview"
+        "backend/tests/unit/test_chapter_rewrite.py",
+        "backend/tests/unit/test_report_status_mirror.py"
       ],
       "remaining": [
         "修复编辑后 chapter.summary 与 fact_candidates 仍保留旧内容",
@@ -307,8 +321,8 @@
       "test_ids": [
         "TC12"
       ],
-      "description": "手工编辑后仅 blocks 变化，旧 summary 与 fact_candidates 仍进入下游重写输入。",
-      "next_action": "由 R12 实现负责人修复并增加回归测试；陈易复审质量和版本语义后再合并。"
+      "description": "PR #27 已合并，但手工编辑后仅 blocks 变化，旧 summary 与 fact_candidates 仍进入下游重写输入。",
+      "next_action": "由 R12 实现负责人修复并增加回归测试；陈易只在修复交付后执行质量验收并更新 TC12。"
     },
     {
       "blocker_id": "R04-EVIDENCE",

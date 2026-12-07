@@ -51,6 +51,15 @@ class W8W9EvidenceTests(unittest.TestCase):
                 with self.subTest(test_id=record["test_id"], evidence=evidence):
                     self.assertTrue((ROOT / evidence).exists(), evidence)
 
+    def test_latest_regression_matches_the_baseline(self):
+        latest = self.document["runs"][-1]
+        self.assertEqual(latest["commit"], self.document["baseline"]["main_commit"])
+        self.assertEqual(latest["result"], "PASS")
+        self.assertGreaterEqual(latest["unit_tests"], 194)
+        self.assertGreaterEqual(latest["contract_tests"], 6)
+        self.assertEqual(latest["contract_schema_check"], "PASS")
+        self.assertEqual(latest["static_check"], "PASS")
+
     def test_known_blockers_remain_visible(self):
         by_id = {record["test_id"]: record for record in self.document["tests"]}
         self.assertEqual(by_id["TC12"]["status"], "BLOCKED")

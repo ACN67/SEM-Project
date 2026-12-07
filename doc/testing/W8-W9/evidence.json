@@ -1,0 +1,349 @@
+{
+  "schema_version": "1.0",
+  "baseline": {
+    "date": "2026-12-07",
+    "main_commit": "efe6997"
+  },
+  "overall_status": "IN_PROGRESS",
+  "tests": [
+    {
+      "test_id": "TC01",
+      "requirements": [
+        "R01"
+      ],
+      "status": "PARTIAL",
+      "passed_scope": "W5 真实资料、三年销量、35.50% 同比、缺年与截止日负例通过。",
+      "evidence": [
+        "doc/testing/W5-acceptance/five-case-results.json",
+        "doc/testing/W5-acceptance/chenyi-review.json",
+        "backend/tests/unit/test_acceptance_pack.py"
+      ],
+      "remaining": [
+        "真实模型生成产业分析完整报告",
+        "真实浏览器完成预览、编辑和 Word/PDF 下载"
+      ]
+    },
+    {
+      "test_id": "TC02",
+      "requirements": [
+        "R02"
+      ],
+      "status": "PARTIAL",
+      "passed_scope": "比亚迪与上汽原始年报、研发投入合计、35.68% 和 -0.91% 同比及口径负例通过；真实原件到 Word/PDF 的 K3 受控链路有记录。",
+      "evidence": [
+        "doc/testing/W5-acceptance/five-case-results.json",
+        "doc/testing/W5-acceptance/chenyi-review.json",
+        "doc/testing/W3-K3-acceptance/README.md",
+        "backend/tests/unit/test_acceptance_pack.py"
+      ],
+      "remaining": [
+        "真实模型企业对标完整报告",
+        "真实浏览器端到端验收"
+      ]
+    },
+    {
+      "test_id": "TC03",
+      "requirements": [
+        "R03"
+      ],
+      "status": "PARTIAL",
+      "passed_scope": "四季累计差分、31.78%/32.07%/33.39%/41.31% 同比、零基期和缺季度负例通过。",
+      "evidence": [
+        "doc/testing/W5-acceptance/five-case-results.json",
+        "doc/testing/W5-acceptance/chenyi-review.json",
+        "backend/tests/unit/test_quality_metrics.py",
+        "backend/tests/unit/test_acceptance_pack.py"
+      ],
+      "remaining": [
+        "真实模型正确使用已算同比与增速方向",
+        "完整景气报告网页导出验收"
+      ]
+    },
+    {
+      "test_id": "TC04",
+      "requirements": [
+        "R04"
+      ],
+      "status": "PARTIAL",
+      "passed_scope": "合肥需求侧与企业能力侧证据、单侧缺证和不得推断签约/投资意向的边界通过。",
+      "evidence": [
+        "doc/testing/W5-acceptance/chenyi-review.json",
+        "data/samples/w5/cases.json",
+        "https://github.com/ACN67/SEM-Project/issues/12"
+      ],
+      "remaining": [
+        "具体合作需求、接洽渠道或投资意向材料",
+        "合肥产业规划正式原件",
+        "真实模型招商报告和网页导出"
+      ]
+    },
+    {
+      "test_id": "TC05",
+      "requirements": [
+        "R05"
+      ],
+      "status": "PARTIAL",
+      "passed_scope": "KBA BEV 注册量、-27.40% 同比、政策日期、普通关税与反补贴税范围已通过资料和服务复验。",
+      "evidence": [
+        "doc/testing/W5-acceptance/chenyi-review.json",
+        "data/samples/w5/cases.json",
+        "backend/tests/unit/test_acceptance_pack.py"
+      ],
+      "remaining": [
+        "真实模型出海报告避免把注册量当进口量",
+        "完整税负和进入条件措辞人工验收",
+        "真实浏览器 Word/PDF 导出"
+      ]
+    },
+    {
+      "test_id": "TC06",
+      "requirements": [
+        "R06"
+      ],
+      "status": "PARTIAL",
+      "passed_scope": "文件签名、去重、版本、解析、分块、指标入库和冻结检索的单元与 MySQL 验收有记录。",
+      "evidence": [
+        "backend/tests/unit/test_knowledge_storage.py",
+        "backend/tests/unit/test_knowledge_text.py",
+        "backend/tests/unit/test_knowledge_tabular.py",
+        "doc/testing/W4-acceptance/README.md"
+      ],
+      "remaining": [
+        "目标部署数据库应用 010–021 后的完整复验",
+        "浏览器上传与 READY 状态验收"
+      ]
+    },
+    {
+      "test_id": "TC07",
+      "requirements": [
+        "R07"
+      ],
+      "status": "PARTIAL",
+      "passed_scope": "五类请求契约、模板校验、缺字段拒绝和 API 表单入口已有自动化测试。",
+      "evidence": [
+        "backend/tests/unit/test_templates.py",
+        "backend/tests/unit/test_specialized_templates.py",
+        "backend/tests/unit/test_api.py"
+      ],
+      "remaining": [
+        "真实 Vite 页面连接真实后端的五类提交",
+        "同键重复提交与失败恢复的部署环境记录"
+      ]
+    },
+    {
+      "test_id": "TC08",
+      "requirements": [
+        "R08"
+      ],
+      "status": "PARTIAL",
+      "passed_scope": "大纲、依赖、结构化输出、固定应答生成、缺证和重试行为有自动化测试。",
+      "evidence": [
+        "backend/tests/unit/test_generation.py",
+        "backend/tests/unit/test_orchestration.py",
+        "backend/tests/unit/test_w5_fixture_flow.py"
+      ],
+      "remaining": [
+        "真实模型五类章节和综合章生成",
+        "真实模型 token、费用和输出修复记录"
+      ]
+    },
+    {
+      "test_id": "TC09",
+      "requirements": [
+        "R09"
+      ],
+      "status": "PASS_AUTOMATED",
+      "passed_scope": "同比、单位与口径冲突、缺同期、零基期、三类图表、PNG 和稳定 asset_id 自动化测试通过。",
+      "evidence": [
+        "backend/tests/unit/test_quality_metrics.py",
+        "backend/tests/unit/test_quality_charts.py",
+        "backend/tests/unit/test_chart_render.py",
+        "backend/tests/unit/test_acceptance_pack.py"
+      ],
+      "remaining": [
+        "真实报告中的图表与正文、导出文件一致性人工验收"
+      ]
+    },
+    {
+      "test_id": "TC10",
+      "requirements": [
+        "R10"
+      ],
+      "status": "PASS_AUTOMATED",
+      "passed_scope": "伪证据、伪指标、错误数值、表宽、缺章、依赖环、过期章、WARN 可导出和 BLOCK 阻止导出通过。",
+      "evidence": [
+        "backend/tests/unit/test_quality_validation.py",
+        "backend/tests/unit/test_export_evidence.py",
+        "backend/tests/unit/test_export_service.py"
+      ],
+      "remaining": [
+        "真实模型正文的引用可用性和语义支持性人工抽核"
+      ]
+    },
+    {
+      "test_id": "TC11",
+      "requirements": [
+        "R11"
+      ],
+      "status": "PASS_AUTOMATED",
+      "passed_scope": "取消、重试、迟到结果、Worker 失联、幂等、预算和状态镜像的单元及 MySQL 编排测试通过。",
+      "evidence": [
+        "backend/tests/unit/test_orchestration.py",
+        "backend/tests/integration/test_orchestration_mysql.py",
+        "https://github.com/ACN67/SEM-Project/pull/27",
+        ".github/workflows/ci.yml"
+      ],
+      "remaining": [
+        "目标部署机模拟断网、进程重启和恢复验收"
+      ]
+    },
+    {
+      "test_id": "TC12",
+      "requirements": [
+        "R12"
+      ],
+      "status": "BLOCKED",
+      "passed_scope": "PR #27 已实现编辑、重写、下游过期、版本冲突、幂等和编辑/重写并发守护；其分支自动化测试通过。",
+      "evidence": [
+        "https://github.com/ACN67/SEM-Project/pull/27",
+        "https://github.com/ACN67/SEM-Project/pull/27#pullrequestreview"
+      ],
+      "remaining": [
+        "修复编辑后 chapter.summary 与 fact_candidates 仍保留旧内容",
+        "验证下游重写实际收到新正文对应摘要且不再继承旧事实",
+        "修复通过后再执行真实浏览器与真实模型 R12 验收"
+      ]
+    },
+    {
+      "test_id": "TC13",
+      "requirements": [
+        "R13"
+      ],
+      "status": "PARTIAL",
+      "passed_scope": "Word/PDF 受控样例、图表、引用、目录、版本隔离和 HTTP 下载/幂等测试有记录。",
+      "evidence": [
+        "backend/tests/unit/test_word.py",
+        "backend/tests/unit/test_export_service.py",
+        "backend/tests/unit/test_api.py",
+        "doc/testing/K4-acceptance/README.md",
+        "doc/testing/K5-acceptance/README.md"
+      ],
+      "remaining": [
+        "五类真实模型报告 DOCX/PDF 成品",
+        "目标部署机 LibreOffice 和浏览器下载验收"
+      ]
+    },
+    {
+      "test_id": "TC14",
+      "requirements": [
+        "N01"
+      ],
+      "status": "NOT_RUN",
+      "passed_scope": "现有 API 测试只验证功能与状态机，不构成 100 份报告和 20 次状态查询的响应计时。",
+      "evidence": [
+        "doc/项目文档/软件需求规格书 v1.0.md",
+        ".github/workflows/ci.yml"
+      ],
+      "remaining": [
+        "按单机、单 Worker、100 份报告、两个浏览器会话执行响应计时"
+      ]
+    },
+    {
+      "test_id": "TC15",
+      "requirements": [
+        "N02"
+      ],
+      "status": "PARTIAL",
+      "passed_scope": "管理凭据、资源路径限制和导出错误处理已有自动化测试；样例未发现密钥。",
+      "evidence": [
+        "backend/tests/unit/test_api.py",
+        "backend/tests/unit/test_export_service.py",
+        "backend/tests/unit/test_api_startup.py"
+      ],
+      "remaining": [
+        "部署环境无凭据上传、网络响应、日志和导出件密钥泄露检查"
+      ]
+    },
+    {
+      "test_id": "TC16",
+      "requirements": [
+        "N03"
+      ],
+      "status": "PARTIAL",
+      "passed_scope": "前端生产构建与 Chromium 模拟 API 浏览器测试通过。",
+      "evidence": [
+        "frontend/src/README.md",
+        ".github/workflows/ci.yml",
+        "https://github.com/ACN67/SEM-Project/actions/runs/46373200742"
+      ],
+      "remaining": [
+        "Chrome 和 Edge 连接真实后端",
+        "Word 与 LibreOffice 打开真实导出件",
+        "中文图表、引用与下载的部署机复验"
+      ]
+    },
+    {
+      "test_id": "TC17",
+      "requirements": [
+        "N04"
+      ],
+      "status": "PARTIAL",
+      "passed_scope": "版本不可变、冻结来源、任务恢复、版本冲突和来源证据解析已有自动化及受控验收。",
+      "evidence": [
+        "backend/tests/unit/test_quality_validation.py",
+        "backend/tests/unit/test_orchestration_store.py",
+        "doc/testing/W5-acceptance/README.md",
+        "doc/testing/W4-acceptance/README.md"
+      ],
+      "remaining": [
+        "目标部署机重启后读取旧版本证据和图表",
+        "替换来源文件后核对旧版本的完整追溯"
+      ]
+    }
+  ],
+  "blockers": [
+    {
+      "blocker_id": "R12-STALE-SUMMARY",
+      "test_ids": [
+        "TC12"
+      ],
+      "description": "手工编辑后仅 blocks 变化，旧 summary 与 fact_candidates 仍进入下游重写输入。",
+      "next_action": "由 R12 实现负责人修复并增加回归测试；陈易复审质量和版本语义后再合并。"
+    },
+    {
+      "blocker_id": "R04-EVIDENCE",
+      "test_ids": [
+        "TC04"
+      ],
+      "description": "R04 仍缺具体合作需求、接洽渠道、投资意向和规划正式原件。",
+      "next_action": "由知识与资料负责人补齐 Issue #12 后再执行正式语义验收。"
+    },
+    {
+      "blocker_id": "REAL-MODEL",
+      "test_ids": [
+        "TC01",
+        "TC02",
+        "TC03",
+        "TC04",
+        "TC05",
+        "TC08",
+        "TC10",
+        "TC12"
+      ],
+      "description": "现有生成验收主要是固定应答；真实模型输出、费用和语义质量尚未整体签收。",
+      "next_action": "由模型与生成负责人配置真实服务并在质量和测试证据中留存调用记录。"
+    },
+    {
+      "blocker_id": "DEPLOYMENT-ACCEPTANCE",
+      "test_ids": [
+        "TC13",
+        "TC14",
+        "TC15",
+        "TC16",
+        "TC17"
+      ],
+      "description": "性能、安全、双浏览器、LibreOffice、重启恢复和来源替换尚未在目标部署机统一执行。",
+      "next_action": "由部署和后端负责人组织环境验收，陈易核对质量相关结果。"
+    }
+  ]
+}

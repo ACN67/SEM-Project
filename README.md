@@ -75,7 +75,7 @@ py -3.11 -m venv .venv
 
 使用配置文件时先复制 `.env.example` 为 `.env` 并填写，再用 `python -m uvicorn backend.app.main:create_app --factory --env-file .env --port 8000` 启动。测试依赖中已包含 `python-dotenv`；普通启动命令只读取进程环境变量，不自动加载 `.env`。
 
-正式模式先按 010→011→012→020 应用 MySQL 迁移，再配置 `DATABASE_URL` 与 `MODEL_*`。推送后 GitHub Actions 会自动运行静态检查、契约一致性、契约测试、单元测试及 MySQL 关键集成测试（[.github/workflows/ci.yml](.github/workflows/ci.yml)）。
+正式模式先按 010→011→012→020→021 应用 MySQL 迁移，再配置 `DATABASE_URL` 与 `MODEL_*`。推送后 GitHub Actions 会自动运行静态检查、契约一致性、契约测试、单元测试及 MySQL 关键集成测试（[.github/workflows/ci.yml](.github/workflows/ci.yml)）。
 
 ## 分支与 Pull Request
 

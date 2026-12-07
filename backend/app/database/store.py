@@ -3,7 +3,7 @@
 The in-memory store keeps everything in process memory under one lock. It
 backs unit tests and the zero-configuration demo (`DATABASE_URL` unset);
 production uses `MySqlStore`, which implements the identical surface on the
-020_report_orchestration migration.
+020_report_orchestration and 021_report_rewrite migrations.
 """
 from __future__ import annotations
 
@@ -83,6 +83,11 @@ class JobRecord:
     created_at: datetime | None = None
     updated_at: datetime | None = None
     chapters: list[ChapterRecord] = field(default_factory=list)
+    # R12 rewrite jobs: the version they derive from, the requested scope and
+    # the chapter named in the request. None for full runs and plain retries.
+    base_version_id: str | None = None
+    rewrite_scope: str | None = None
+    target_chapter_id: str | None = None
 
 
 @dataclass
@@ -116,7 +121,13 @@ class Store(Protocol):
 
     def finalize_job(self, job_id: str, run_id: str, *, status: str,
                      now: datetime, document: m.ReportDocument | None = None,
-                     error: m.ErrorInfo | None = None) -> bool: ...
+                     error: m.ErrorInfo | None = None) -> bool:
+        """Publish a terminal result while the run still owns the report.
+
+        A rewrite job may only publish while its `base_version_id` is still the
+        current version; otherwise REPORT_VERSION_CONFLICT is raised and
+        nothing is written.
+        """
 
     # -- reports ----------------------------------------------------------
     def create_report(self, report: ReportRecord, now: datetime) -> None: ...
@@ -168,8 +179,14 @@ class Store(Protocol):
 
     # -- versions ---------------------------------------------------------
     def save_version(
-        self, document: m.ReportDocument, *, make_current: bool, now: datetime
-    ) -> None: ...
+        self, document: m.ReportDocument, *, make_current: bool, now: datetime,
+        base_version_id: str | None = None,
+    ) -> None:
+        """Save an immutable snapshot.
+
+        With `base_version_id`, the write is a compare-and-swap: it raises
+        REPORT_VERSION_CONFLICT unless that version is still current.
+        """
     def get_version(
         self, report_id: str, version_id: str
     ) -> m.ReportDocument | None: ...
@@ -220,6 +237,21 @@ class Store(Protocol):
         accepted: dict,
         now: datetime,
     ) -> dict: ...
+    def begin_rewrite(
+        self,
+        guard: IdempotencyRequest,
+        job: JobRecord,
+        accepted: dict,
+        now: datetime,
+    ) -> dict:
+        """Accept a chapter rewrite in one transaction.
+
+        Replays an earlier response for the same key, then refuses while the
+        report still has a QUEUED/RUNNING job (INVALID_JOB_STATE) or when
+        `job.base_version_id` is no longer current (REPORT_VERSION_CONFLICT).
+        """
+    def replay(self, guard: IdempotencyRequest) -> dict | None:
+        """Return the response already accepted for this key, if any."""
 
     # -- documents (read-only views over knowledge tables) ----------------
     def ready_version_ids(self) -> list[str]: ...
@@ -242,6 +274,22 @@ def idempotency_conflict() -> ServiceError:
     return ServiceError(m.ErrorInfo(
         code="IDEMPOTENCY_CONFLICT",
         message="幂等键已被其他请求内容使用，请更换幂等键重试。",
+        retryable=False, details={},
+    ))
+
+
+def version_conflict(current_version_id: str | None) -> ServiceError:
+    return ServiceError(m.ErrorInfo(
+        code="REPORT_VERSION_CONFLICT",
+        message="报告已有更新，请刷新后重新操作。",
+        retryable=False, details={"current_version_id": current_version_id},
+    ))
+
+
+def report_busy() -> ServiceError:
+    return ServiceError(m.ErrorInfo(
+        code="INVALID_JOB_STATE",
+        message="报告已有正在执行的任务，请等待完成或先取消。",
         retryable=False, details={},
     ))
 
@@ -430,8 +478,13 @@ class MemoryStore:
             raise KeyError(chapter_id)
 
     # -- versions ---------------------------------------------------------
-    def save_version(self, document: m.ReportDocument, *, make_current: bool, now: datetime) -> None:
+    def save_version(self, document: m.ReportDocument, *, make_current: bool, now: datetime,
+                     base_version_id: str | None = None) -> None:
         with self._lock:
+            if base_version_id is not None:
+                current = self._reports[document.report_id].current_version_id
+                if current != base_version_id:
+                    raise version_conflict(current)
             existing = self._versions.get(document.version_id)
             if existing is not None and existing != document:
                 raise ValueError("immutable report version conflict")
@@ -564,6 +617,37 @@ class MemoryStore:
             self._store_guard(guard, accepted)
             return accepted
 
+    def begin_rewrite(self, guard: IdempotencyRequest, job: JobRecord,
+                      accepted: dict, now: datetime) -> dict:
+        with self._lock:
+            replay = self._begin_guard(guard)
+            if replay is not None:
+                if replay[1] is None:
+                    raise idempotency_conflict()
+                return replay[1]
+            report = self._reports[job.report_id]
+            latest = self._jobs.get(report.latest_job_id) if report.latest_job_id else None
+            if latest is not None and latest.status in ("QUEUED", "RUNNING"):
+                raise report_busy()
+            if report.current_version_id != job.base_version_id:
+                raise version_conflict(report.current_version_id)
+            stored = replace(job, chapters=[replace(chapter) for chapter in job.chapters])
+            stored.created_at = now
+            stored.updated_at = now
+            self._jobs[job.job_id] = stored
+            report.latest_job_id = job.job_id
+            report.job_status = "QUEUED"
+            report.updated_at = now
+            self._store_guard(guard, accepted)
+            return accepted
+
+    def replay(self, guard: IdempotencyRequest) -> dict | None:
+        with self._lock:
+            found = self._begin_guard(guard)
+        if found is None or found[1] is None:
+            return None
+        return found[1]
+
     # -- documents --------------------------------------------------------
     def seed_document(self, record: m.DocumentRecord) -> None:
         """Register a document record directly; used by tests and demos."""
@@ -644,6 +728,11 @@ class MemoryStore:
             report = self._reports[job.report_id]
             if job.status != "RUNNING" or job.run_id != run_id or report.latest_job_id != job_id:
                 return False
+            # A stale rewrite result must never replace a newer edit (R12).
+            publish = document is not None and status != "FAILED"
+            if job.base_version_id is not None and publish:
+                if report.current_version_id != job.base_version_id:
+                    raise version_conflict(report.current_version_id)
             if document is not None:
                 if document.report_id != job.report_id or document.run_id != run_id:
                     raise ValueError("snapshot owner mismatch")

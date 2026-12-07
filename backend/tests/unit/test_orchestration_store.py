@@ -193,6 +193,110 @@ class IdempotencyTests(unittest.TestCase):
         self.assertIsNone(self.store.claim_next_export(_NOW))
 
 
+class RewriteGuardTests(unittest.TestCase):
+    """R12 writes compare the report's current version inside the same lock."""
+
+    def setUp(self):
+        self.store = MemoryStore()
+        self.store.create_report(_report(), _NOW)
+        self.store.save_version(_document(version_id="ver1"), make_current=True, now=_NOW)
+        self.guard = IdempotencyRequest(
+            operation="chapter_rewrite", target_id="rep1/market", key="same", hash="same",
+        )
+
+    def rewrite(self, job_id: str = "job1", guard: IdempotencyRequest | None = None,
+                base_version_id: str = "ver1") -> dict:
+        job = _job(job_id, base_version_id=base_version_id, rewrite_scope="chapter",
+                   target_chapter_id="market", chapters=[ChapterRecord(chapter_id="market")])
+        return self.store.begin_rewrite(
+            guard or self.guard, job, {"job_id": job_id}, _NOW,
+        )
+
+    @staticmethod
+    def final(version_id: str) -> m.ReportDocument:
+        return _document(version_id=version_id).model_copy(update={"run_id": "run1"})
+
+    def test_begin_rewrite_replays_and_moves_the_report_pointer(self):
+        self.assertEqual(self.rewrite(), {"job_id": "job1"})
+        # Same key and body: the first response again, without a second job.
+        self.assertEqual(self.rewrite("job2"), {"job_id": "job1"})
+        self.assertIsNone(self.store.get_job("job2"))
+        self.assertEqual(self.store.replay(self.guard), {"job_id": "job1"})
+        job = self.store.get_job("job1")
+        self.assertEqual(
+            (job.status, job.base_version_id, job.rewrite_scope, job.target_chapter_id),
+            ("QUEUED", "ver1", "chapter", "market"),
+        )
+        report = self.store.get_report("rep1")
+        self.assertEqual((report.latest_job_id, report.job_status), ("job1", "QUEUED"))
+        other = IdempotencyRequest(
+            operation="chapter_rewrite", target_id="rep1/market", key="same", hash="other",
+        )
+        with self.assertRaises(ServiceError) as error:
+            self.rewrite("job3", guard=other)
+        self.assertEqual(error.exception.error.code, "IDEMPOTENCY_CONFLICT")
+        self.assertIsNone(self.store.get_job("job3"))
+
+    def test_rewrite_and_edit_refuse_a_superseded_base_without_writing(self):
+        self.store.save_version(self.final("ver2"), make_current=True, now=_NOW)
+        with self.assertRaises(ServiceError) as error:
+            self.rewrite()
+        self.assertEqual(
+            (error.exception.error.code, error.exception.error.details),
+            ("REPORT_VERSION_CONFLICT", {"current_version_id": "ver2"}),
+        )
+        self.assertIsNone(self.store.get_job("job1"))
+        self.assertIsNone(self.store.get_report("rep1").latest_job_id)
+        self.assertIsNone(self.store.replay(self.guard))  # the key was not consumed
+        with self.assertRaises(ServiceError) as error:
+            self.store.save_version(
+                self.final("ver3"), make_current=True, now=_NOW, base_version_id="ver1",
+            )
+        self.assertEqual(error.exception.error.code, "REPORT_VERSION_CONFLICT")
+        self.assertIsNone(self.store.get_version("rep1", "ver3"))
+        self.store.save_version(
+            self.final("ver3"), make_current=True, now=_NOW, base_version_id="ver2",
+        )
+        self.assertEqual(self.store.get_report("rep1").current_version_id, "ver3")
+
+    def test_rewrite_waits_until_the_report_has_no_active_job(self):
+        self.store.create_job(_job("busy", status="RUNNING"), _NOW)
+        self.store.set_report_job("rep1", "busy", "RUNNING", _NOW)
+        with self.assertRaises(ServiceError) as error:
+            self.rewrite()
+        self.assertEqual(error.exception.error.code, "INVALID_JOB_STATE")
+        self.assertIsNone(self.store.get_job("job1"))
+        self.store.cancel_job("busy", _NOW)
+        self.store.set_report_job("rep1", "busy", "CANCELLED", _NOW)
+        self.assertEqual(self.rewrite(), {"job_id": "job1"})
+
+    def test_rewrite_job_publishes_only_on_top_of_its_own_base(self):
+        self.rewrite()
+        self.assertEqual(self.store.claim_next_queued(_NOW).job_id, "job1")
+        self.store.save_version(self.final("ver2"), make_current=True, now=_NOW)  # an edit lands
+        with self.assertRaises(ServiceError) as error:
+            self.store.finalize_job(
+                "job1", "run1", status="COMPLETED", document=self.final("final"), now=_NOW,
+            )
+        self.assertEqual(
+            (error.exception.error.code, error.exception.error.details),
+            ("REPORT_VERSION_CONFLICT", {"current_version_id": "ver2"}),
+        )
+        job = self.store.get_job("job1")
+        self.assertEqual((job.status, job.result_version_id), ("RUNNING", None))
+        self.assertIsNone(self.store.get_version("rep1", "final"))
+        self.assertEqual(self.store.get_report("rep1").current_version_id, "ver2")
+        # Closing the job as FAILED needs no base; publishing would have needed ver1.
+        self.assertTrue(self.store.finalize_job(
+            "job1", "run1", status="FAILED",
+            error=m.ErrorInfo(code="REPORT_VERSION_CONFLICT", message="已有更新",
+                              retryable=False, details={}),
+            now=_NOW,
+        ))
+        self.assertEqual(self.store.get_job("job1").status, "FAILED")
+        self.assertEqual(self.store.get_report("rep1").job_status, "FAILED")
+
+
 class AdminSessionTests(unittest.TestCase):
     def test_sessions_expire(self):
         store = MemoryStore()

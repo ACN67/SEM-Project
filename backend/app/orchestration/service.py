@@ -1,16 +1,18 @@
 """Report orchestration: schedules jobs, runs the chapter DAG and exports.
 
 Owns task state, retries, budget reservations, idempotency and immutable
-version snapshots. Domain modules stay callable through the shared service
-protocols; this module is the only writer of job/version/report state.
+version snapshots, plus the chapter edits and rewrites that derive new
+versions from them (R12). Domain modules stay callable through the shared
+service protocols; this module is the only writer of job/version/report state.
 """
 from __future__ import annotations
 
 import logging
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+from graphlib import TopologicalSorter
 from pathlib import Path
 
 from ..contracts import models as m
@@ -25,6 +27,7 @@ from ..database.store import (
     Store,
     new_id,
     request_hash,
+    version_conflict,
 )
 from ..generation import summarize_chapter
 from ..quality import render_chart_png
@@ -54,6 +57,51 @@ def _resource_not_found(what: str) -> ServiceError:
 def report_title(spec: m.Spec, template: m.Template) -> str:
     period = spec.period
     return f"{template.title}：{spec.industry}（{spec.region}，{period.from_}–{period.to}）"
+
+
+def _outline_order(outline: m.Outline) -> list[m.Task]:
+    return sorted(outline.chapters, key=lambda task: task.order)
+
+
+def _reachable(tasks: dict[str, m.Task], start: Iterable[str], *, downstream: bool) -> set[str]:
+    """Chapters reachable from `start` through the frozen dependency graph."""
+    edges: dict[str, list[str]] = {}
+    for task in tasks.values():
+        for other in task.depends_on:
+            source, target = (other, task.chapter_id) if downstream else (task.chapter_id, other)
+            edges.setdefault(source, []).append(target)
+    found: set[str] = set()
+    frontier = list(start)
+    while frontier:
+        for chapter_id in edges.get(frontier.pop(), ()):
+            if chapter_id not in found:
+                found.add(chapter_id)
+                frontier.append(chapter_id)
+    return found
+
+
+def _verified_facts(chapters: Iterable[m.Chapter]) -> list[m.Fact]:
+    """Shared facts carried by the given chapters, in chapter order."""
+    return [
+        fact for chapter in chapters for fact in chapter.fact_candidates
+        if fact.evidence_ids or fact.metric_ids
+    ]
+
+
+def _stale_ids(outline: m.Outline, stale: set[str]) -> list[str]:
+    return [task.chapter_id for task in _outline_order(outline) if task.chapter_id in stale]
+
+
+def _edit_errors(blocks: Iterable[m.Block], issues: list[m.Issue]) -> list[dict]:
+    """Block-level messages in the {path, message} shape the editor renders."""
+    positions = {block.block_id: index for index, block in enumerate(blocks)}
+    errors: list[dict] = []
+    for issue in issues:
+        block_id = issue.location.block_id
+        path = f"/blocks/{positions[block_id]}" if block_id in positions else "/blocks"
+        if {"path": path, "message": issue.description} not in errors:
+            errors.append({"path": path, "message": issue.description})
+    return errors
 
 
 class OrchestrationService:
@@ -304,6 +352,9 @@ class OrchestrationService:
         lost = self.store.fail_stale_jobs(now - WORKER_LOST_AFTER, now)
         for job_id in lost:
             logger.warning("job %s marked WORKER_LOST", job_id)
+            job = self.store.get_job(job_id)
+            if job is not None:
+                self._mirror_job_status(job.report_id, job_id, "FAILED", now)
         result = {"job": None, "export": None, "ingest": 0, "lost": lost}
         result["ingest"] = self._process_ingests()
         job = self.store.claim_next_queued(now)
@@ -334,12 +385,19 @@ class OrchestrationService:
     def _execute_job(self, claimed: JobRecord) -> None:
         job_id = claimed.job_id
         self.store.heartbeat_job(job_id, self.clock())
+        self._mirror_job_status(claimed.report_id, job_id, "RUNNING", self.clock())
         self._load_pack(claimed)
         if claimed.frozen is None or not claimed.chapters:
             planned = self._plan_job(claimed)
             if planned is None:
                 return
             frozen, outline = planned
+        elif claimed.base_version_id is not None:
+            # A rewrite keeps the frozen outline of its base version.
+            frozen = claimed.frozen
+            outline = self._start_rewrite(claimed)
+            if outline is None:
+                return
         else:
             frozen = claimed.frozen
             outline = self._outline(frozen)
@@ -516,6 +574,9 @@ class OrchestrationService:
             for record in job.chapters:
                 if record.chapter_id in skipped:
                     continue
+                # Carried chapters of a rewrite keep their approved content.
+                if record.status not in ("PENDING", "WAITING_DEPENDENCY", "RUNNING"):
+                    continue
                 deps = set(tasks[record.chapter_id].depends_on)
                 if deps & skipped:
                     self.store.update_chapter(
@@ -625,7 +686,17 @@ class OrchestrationService:
                         retryable=False, details={},
                     ),
                 )
-        self._save_snapshot(job, frozen, failed=bool(failed))
+        if job.base_version_id is None:
+            self._save_snapshot(job, frozen, failed=bool(failed))
+            return
+        base = self.store.get_version(job.report_id, job.base_version_id)
+        if base is None:
+            self.store.finalize_job(
+                job_id, job.run_id, status="FAILED",
+                error=_resource_not_found("报告版本").error, now=now,
+            )
+            return
+        self._save_rewrite(job, frozen, base, failed=bool(failed))
 
     def _save_snapshot(
         self, job: JobRecord, frozen: m.FrozenRun, *, failed: bool
@@ -670,19 +741,36 @@ class OrchestrationService:
         if blocked:
             self._fail_with_draft(job, document, now)
             return
+        if not self._prepare_publication(job, document, now):
+            return
+        self.store.finalize_job(
+            job.job_id, job.run_id, status=self._completion_status(job, document, failed),
+            document=document, now=self.clock(),
+        )
+
+    def _exportable(self, document: m.ReportDocument) -> bool:
+        """Formal export needs every required chapter, nothing stale and all required checks."""
+        present = {chapter.chapter_id for chapter in document.chapters}
+        return (
+            not document.stale_chapter_ids
+            and all(
+                task.chapter_id in present
+                for task in document.outline.chapters if task.required
+            )
+            and not any(
+                rule.required and rule.result == "NOT_CHECKED"
+                for rule in document.quality.rules
+            )
+        )
+
+    def _prepare_publication(self, job: JobRecord, document: m.ReportDocument,
+                             now: datetime) -> bool:
+        """Write chart assets and settle exportability; FAIL the job on an invalid snapshot."""
         try:
             self._write_assets(document)
-            present = {chapter.chapter_id for chapter in document.chapters}
-            not_checked = any(
-                rule.required and rule.result == "NOT_CHECKED"
-                for rule in quality.rules
-            )
-            document.exportable = (
-                not document.stale_chapter_ids
-                and all(task.chapter_id in present for task in outline.chapters if task.required)
-                and not not_checked
-            )
+            document.exportable = self._exportable(document)
             check_snapshot(document)
+            return True
         except (ValueError, OSError) as exc:
             logger.exception("snapshot for job %s failed validation", job.job_id)
             self.store.finalize_job(
@@ -690,14 +778,49 @@ class OrchestrationService:
                 error=m.ErrorInfo(code="INVALID_SNAPSHOT", message="报告快照未通过一致性检查。",
                                   retryable=False, details={"reason": str(exc)}), now=now,
             )
-            return
-        status = "COMPLETED"
-        if quality.issues or failed or any(
+            return False
+
+    @staticmethod
+    def _completion_status(job: JobRecord, document: m.ReportDocument, failed: bool) -> str:
+        if document.quality.issues or failed or any(
             record.status == "SKIPPED" for record in job.chapters
         ):
-            status = "COMPLETED_WITH_WARNINGS"
-        self.store.finalize_job(job.job_id, job.run_id, status=status,
-                                document=document, now=self.clock())
+            return "COMPLETED_WITH_WARNINGS"
+        return "COMPLETED"
+
+    def _derive_document(
+        self, base: m.ReportDocument, chapters: list[m.Chapter],
+        evidences: Iterable[m.Evidence], metrics: Iterable[m.Metric], *,
+        run_id: str, facts_version: str, facts: list[m.Fact], model_id: str,
+        parent_version_id: str, stale_chapter_ids: list[str], now: datetime,
+    ) -> m.ReportDocument:
+        """Build a version derived from `base`, then run the whole-report checks."""
+        metrics = sorted(metrics, key=lambda item: item.metric_id)
+        charts: list[m.Chart] = []
+        chart_issues: list[m.Issue] = []
+        for chapter in chapters:
+            result = self.quality.build_charts(
+                chapter.chapter_id, metrics, chapter.chart_requests,
+            )
+            charts.extend(result.charts)
+            chart_issues.extend(result.issues)
+        document = base.model_copy(update={
+            "run_id": run_id, "facts_version": facts_version, "facts": facts,
+            "model_id": model_id,
+            "version_id": new_id(), "parent_version_id": parent_version_id,
+            "created_at": now, "stale_chapter_ids": stale_chapter_ids,
+            "exportable": False, "chapters": chapters,
+            "evidences": sorted(evidences, key=lambda item: item.evidence_id),
+            "metrics": metrics, "charts": charts,
+            "quality": m.QualitySummary(rules=[], issues=[]),
+        })
+        quality = self.quality.validate_report(document)
+        known = {issue.issue_id for issue in quality.issues}
+        quality.issues.extend(
+            issue for issue in chart_issues if issue.issue_id not in known
+        )
+        document.quality = quality
+        return document
 
     def _fail_with_draft(self, job: JobRecord, document: m.ReportDocument, now: datetime) -> None:
         self.store.finalize_job(
@@ -730,6 +853,280 @@ class OrchestrationService:
         self.store.update_job(
             job_id, estimated_cost_cny=projected, now=self.clock(),
         )
+
+    # ------------------------------------------------------------------
+    # Chapter edits and rewrites (R12)
+    # ------------------------------------------------------------------
+    def edit_chapter(self, report_id: str, chapter_id: str, edit: m.Edit) -> m.Edited:
+        """Replace one chapter's blocks with a derived version of `base_version_id`."""
+        report = self.store.get_report(report_id)
+        if report is None:
+            raise _resource_not_found("报告")
+        base = self.store.get_version(report_id, edit.base_version_id)
+        if base is None:
+            raise _resource_not_found("报告版本")
+        previous = next(
+            (item for item in base.chapters if item.chapter_id == chapter_id), None,
+        )
+        if previous is None:
+            raise _resource_not_found("章节")
+        if not edit.blocks:
+            raise _error(
+                "VALIDATION_ERROR", "章节修改未通过检查，未保存新版本。",
+                errors=[{"path": "/blocks", "message": "章节至少保留一个内容块。"}],
+            )
+        # A chart request belongs to its chart_ref block; dropping the block drops the chart.
+        kept = {block.block_id for block in edit.blocks if isinstance(block, m.ChartRef)}
+        chapter = previous.model_copy(update={
+            "blocks": edit.blocks,
+            "chart_requests": [
+                request for request in previous.chart_requests
+                if request.block_id in kept
+            ],
+        })
+        # Edits may only cite evidence and metrics that the base version resolves.
+        blocking = [
+            issue for issue in self.quality.validate_chapter(
+                chapter, base.evidences, base.metrics,
+            ).issues if issue.severity == "BLOCK"
+        ]
+        if not blocking:
+            tasks = {task.chapter_id: task for task in base.outline.chapters}
+            stale = set(base.stale_chapter_ids) | _reachable(
+                tasks, [chapter_id], downstream=True,
+            )
+            # A manual edit refreshes the chapter unless a predecessor is still stale.
+            if not _reachable(tasks, [chapter_id], downstream=False) & stale:
+                stale.discard(chapter_id)
+            document = self._derive_document(
+                base,
+                [chapter if item.chapter_id == chapter_id else item for item in base.chapters],
+                base.evidences, base.metrics,
+                run_id=base.run_id, facts_version=base.facts_version, facts=base.facts,
+                model_id=base.model_id, parent_version_id=base.version_id,
+                stale_chapter_ids=_stale_ids(base.outline, stale), now=self.clock(),
+            )
+            # STALE_CHAPTER only withholds export; any other BLOCK rejects the edit.
+            blocking = [
+                issue for issue in document.quality.issues
+                if issue.severity == "BLOCK" and issue.code != "STALE_CHAPTER"
+            ]
+        if blocking:
+            raise _error(
+                "VALIDATION_ERROR", "章节修改未通过检查，未保存新版本。",
+                errors=_edit_errors(edit.blocks, blocking),
+            )
+        document.exportable = self._exportable(document)
+        try:
+            check_snapshot(document)
+        except ValueError as exc:
+            raise _error(
+                "VALIDATION_ERROR", "章节修改未通过一致性检查，未保存新版本。",
+                errors=[{"path": "/blocks", "message": str(exc)}],
+            ) from exc
+        self._write_assets(document)
+        # Compare-and-swap: the base must still be the current version.
+        self.store.save_version(
+            document, make_current=True, now=self.clock(),
+            base_version_id=base.version_id,
+        )
+        return m.Edited(
+            new_version_id=document.version_id,
+            stale_chapter_ids=document.stale_chapter_ids,
+            exportable=document.exportable,
+        )
+
+    def regenerate_chapter(
+        self, report_id: str, chapter_id: str, rewrite: m.Rewrite, idempotency_key: str,
+    ) -> m.JobAccepted:
+        """Queue a rewrite of one chapter, or of its stale dependents."""
+        guard = IdempotencyRequest(
+            operation="chapter_rewrite", target_id=f"{report_id}/{chapter_id}",
+            key=idempotency_key, hash=request_hash(rewrite.model_dump(mode="json")),
+            report_id=report_id,
+        )
+        # An accepted key replays its response even after the base version moved on.
+        replay = self.store.replay(guard)
+        if replay is not None:
+            return m.JobAccepted.model_validate(replay)
+        report = self.store.get_report(report_id)
+        if report is None:
+            raise _resource_not_found("报告")
+        base = self.store.get_version(report_id, rewrite.base_version_id)
+        if base is None:
+            raise _resource_not_found("报告版本")
+        tasks = {task.chapter_id: task for task in base.outline.chapters}
+        if chapter_id not in tasks:
+            raise _resource_not_found("章节")
+        if report.current_version_id != base.version_id:
+            raise version_conflict(report.current_version_id)
+        stale = set(base.stale_chapter_ids)
+        if rewrite.scope == "chapter":
+            # Rewriting on stale predecessors would reproduce outdated conclusions.
+            waiting = sorted(_reachable(tasks, [chapter_id], downstream=False) & stale)
+            if waiting:
+                raise _error(
+                    "INVALID_JOB_STATE", "本章的前置章节已过期，请先更新这些章节。",
+                    chapter_ids=waiting,
+                )
+            targets = {chapter_id}
+        else:
+            targets = _reachable(tasks, [chapter_id], downstream=True) & stale
+            if not targets:
+                raise _error("INVALID_JOB_STATE", "该章节没有需要更新的过期下游章节。")
+            # Visit in dependency order. A chapter whose own predecessors stay
+            # stale in this job cannot be refreshed yet and keeps its stale flag.
+            blocked: set[str] = set()
+            fresh = set(targets)
+            pending = {
+                target: [item for item in tasks[target].depends_on if item in targets]
+                for target in targets
+            }
+            for target in TopologicalSorter(pending).static_order():
+                waiting = _reachable(tasks, [target], downstream=False) & (stale - fresh)
+                if waiting:
+                    blocked |= waiting & (stale - targets)
+                    fresh.discard(target)
+            if not fresh:
+                raise _error(
+                    "INVALID_JOB_STATE", "待更新章节的前置章节已过期，请先重写这些前置章节。",
+                    chapter_ids=sorted(blocked),
+                )
+            targets = fresh
+        carried = {
+            item.chapter_id: item for item in base.chapters
+            if item.chapter_id not in targets
+        }
+        facts = _verified_facts(carried.values())
+        job_id, run_id = new_id(), new_id()
+        chapters: list[ChapterRecord] = []
+        for task in _outline_order(base.outline):
+            if task.chapter_id in carried:
+                # Untouched chapters ride along as already approved content.
+                chapters.append(ChapterRecord(
+                    chapter_id=task.chapter_id, status="SUCCEEDED",
+                    content=carried[task.chapter_id],
+                ))
+            elif task.chapter_id in targets:
+                chapters.append(ChapterRecord(
+                    chapter_id=task.chapter_id,
+                    status=(
+                        "WAITING_DEPENDENCY" if set(task.depends_on) & targets
+                        else "PENDING"
+                    ),
+                ))
+        job = JobRecord(
+            job_id=job_id, report_id=report_id, run_id=run_id, spec=base.spec,
+            frozen=m.FrozenRun(
+                run_id=run_id, spec=base.spec, template_ref=base.template_ref,
+                source_version_ids=base.source_version_ids,
+                facts_version=f"f{len(facts)}", facts=facts,
+            ),
+            # The base version's evidence and metrics seed the run pack.
+            context={
+                "evidences": {
+                    item.evidence_id: item.model_dump(mode="json", by_alias=True)
+                    for item in base.evidences
+                },
+                "metrics": {
+                    item.metric_id: item.model_dump(mode="json", by_alias=True)
+                    for item in base.metrics
+                },
+            },
+            chapters=chapters, base_version_id=base.version_id,
+            rewrite_scope=rewrite.scope, target_chapter_id=chapter_id,
+        )
+        accepted = {
+            "job_id": job_id, "report_id": report_id, "previous_job_id": None,
+            "status_url": JOB_URL.format(job_id),
+        }
+        return m.JobAccepted.model_validate(
+            self.store.begin_rewrite(guard, job, accepted, self.clock())
+        )
+
+    def _start_rewrite(self, claimed: JobRecord) -> m.Outline | None:
+        """Claim-time base check: spend no model calls on a superseded version."""
+        base = self.store.get_version(claimed.report_id, claimed.base_version_id)
+        report = self.store.get_report(claimed.report_id)
+        if base is None:
+            error = _resource_not_found("报告版本").error
+        elif report is None or report.current_version_id != base.version_id:
+            error = version_conflict(
+                report.current_version_id if report else None,
+            ).error
+        else:
+            self._reset_for_retry(claimed)
+            return base.outline
+        self.store.finalize_job(
+            claimed.job_id, claimed.run_id, status="FAILED", error=error,
+            now=self.clock(),
+        )
+        return None
+
+    def _save_rewrite(
+        self, job: JobRecord, frozen: m.FrozenRun, base: m.ReportDocument, *, failed: bool,
+    ) -> None:
+        """Publish the rewritten version; the store refuses once its base is superseded."""
+        now = self.clock()
+        pack = self._load_pack(job)
+        tasks = {task.chapter_id: task for task in base.outline.chapters}
+        previous = {item.chapter_id: item for item in base.chapters}
+        records = {record.chapter_id: record for record in job.chapters}
+        chapters: list[m.Chapter] = []
+        refreshed: set[str] = set()
+        changed: set[str] = set()
+        for task in _outline_order(base.outline):
+            record = records.get(task.chapter_id)
+            # A target that failed keeps the content it has in the base version.
+            content = (
+                record.content if record is not None and record.content is not None
+                else previous.get(task.chapter_id)
+            )
+            if content is None:
+                continue
+            chapters.append(content)
+            # Carried chapters have no attempt in this job.
+            if (
+                record is not None and record.status == "SUCCEEDED"
+                and record.attempt_id is not None
+            ):
+                refreshed.add(task.chapter_id)
+                if content != previous.get(task.chapter_id):
+                    changed.add(task.chapter_id)
+        # Only a chapter whose text actually changed makes its dependents stale,
+        # and dependents refreshed later in this job have already seen the change.
+        stale = (set(base.stale_chapter_ids) - refreshed) | (
+            _reachable(tasks, changed, downstream=True) - refreshed
+        )
+        document = self._derive_document(
+            base, chapters, pack["evidences"].values(), pack["metrics"].values(),
+            run_id=job.run_id, facts_version=frozen.facts_version, facts=frozen.facts,
+            model_id=self.model_id, parent_version_id=base.version_id,
+            stale_chapter_ids=_stale_ids(base.outline, stale), now=now,
+        )
+        # STALE_CHAPTER only withholds export; any other BLOCK fails the job.
+        if any(
+            issue.severity == "BLOCK" and issue.code != "STALE_CHAPTER"
+            for issue in document.quality.issues
+        ):
+            self._fail_with_draft(job, document, now)
+            return
+        if not self._prepare_publication(job, document, now):
+            return
+        try:
+            self.store.finalize_job(
+                job.job_id, job.run_id,
+                status=self._completion_status(job, document, failed),
+                document=document, now=self.clock(),
+            )
+        except ServiceError as exc:
+            if exc.error.code != "REPORT_VERSION_CONFLICT":
+                raise
+            # An edit landed while the rewrite ran: keep it and close this job.
+            self.store.finalize_job(
+                job.job_id, job.run_id, status="FAILED", error=exc.error,
+                now=self.clock(),
+            )
 
     # ------------------------------------------------------------------
     # Retry / cancel
@@ -770,6 +1167,8 @@ class OrchestrationService:
             job_id=new_job_id, report_id=source.report_id, run_id=source.run_id,
             previous_job_id=job_id, spec=source.spec, frozen=source.frozen,
             context=source.context, chapters=chapters,
+            base_version_id=source.base_version_id, rewrite_scope=source.rewrite_scope,
+            target_chapter_id=source.target_chapter_id,
         )
         response = self.store.begin_retry(guard, retry, accepted, now)
         return m.JobAccepted.model_validate(response)
@@ -786,7 +1185,15 @@ class OrchestrationService:
                 "INVALID_JOB_STATE", "任务已结束，不能取消。",
                 current_status=job.status,
             )
+        self._mirror_job_status(cancelled.report_id, job_id, "CANCELLED", self.clock())
         return self.job_detail(cancelled)
+
+    def _mirror_job_status(self, report_id: str, job_id: str, status: str,
+                           now: datetime) -> None:
+        """Keep the report's status mirror in step with its latest job."""
+        report = self.store.get_report(report_id)
+        if report is not None and report.latest_job_id == job_id:
+            self.store.set_report_job(report_id, job_id, status, now)
 
     # ------------------------------------------------------------------
     # Exports

@@ -31,12 +31,11 @@ const drafts = new Map()
 const draftKey = (template) => JSON.stringify([template.template_id, template.version])
 const year = new Date().getFullYear()
 const years = Array.from({ length: 21 }, (_, index) => String(year - index))
-const companyNames = { byd: '比亚迪', saic: '上汽集团' }
+const suggestionLabels = { byd: '比亚迪（byd）', saic: '上汽集团（saic）', sales: '销量' }
 
 function suggestions(field) {
   if (field.pointer.startsWith('/period/')) return years
   const value = example.value?.fields[field.pointer]
-  if (field.pointer === '/region') return ['中国', '合肥', '德国']
   return value == null ? [] : [].concat(value)
 }
 function lines(pointer) {
@@ -44,7 +43,9 @@ function lines(pointer) {
 }
 function addChoice(pointer, value) {
   const items = lines(pointer)
-  if (!items.includes(value)) values.value[pointer] = [...items, value].join('\n')
+  if (items.includes(value)) return
+  values.value[pointer] = [...items, value].join('\n')
+  delete errors.value[pointer]
 }
 const blankExampleFields = computed(() => fields.value.filter(({ pointer, enum: options, const: fixed }) =>
   fixed === undefined && example.value?.fields[pointer] != null && !String(values.value[pointer] ?? '').trim()
@@ -123,7 +124,8 @@ async function loadDetail() {
     const next = await api.template(item.template_id, item.version, controller.signal)
     if (controller.signal.aborted) return
     detail.value = next
-    values.value = drafts.get(draftKey(next)) ?? initialValues(fields.value)
+    const saved = drafts.get(draftKey(next))
+    values.value = saved ? { ...saved } : initialValues(fields.value)
   } catch (cause) {
     if (!controller.signal.aborted) detailError.value = errorText(cause)
   } finally {
@@ -204,7 +206,10 @@ onUnmounted(() => {
           </div>
 
           <div v-if="example" class="example-fill">
-            <div><strong>{{ example.title }}</strong><small>使用示例补全空白项，填入后仍可修改。</small></div>
+            <div>
+              <strong>{{ example.title }}</strong>
+              <small>填入的是静态受控示例参数，仅作填写参考，不代表当前资料库已包含对应完整真实资料。只补全空白项，填入后仍可自由修改。</small>
+            </div>
             <button class="button" type="button" :disabled="!blankExampleFields.length" @click="fillExample">填入示例</button>
           </div>
           <div class="field-grid">
@@ -226,12 +231,13 @@ onUnmounted(() => {
                 :aria-required="field.required" :aria-invalid="!!errors[field.pointer]"
                 :aria-describedby="controlId(field.pointer) + '-help'">
               <datalist v-if="field.type === 'string' && !field.enum && field.const === undefined && field.format !== 'date' && suggestions(field).length" :id="controlId(field.pointer) + '-options'">
-                <option v-for="option in suggestions(field)" :key="option" :value="option">{{ option === 'sales' ? '销量' : option }}</option>
+                <option v-for="option in suggestions(field)" :key="option" :value="option">{{ suggestionLabels[option] || option }}</option>
               </datalist>
-              <div v-if="field.type === 'array' && suggestions(field).length" class="quick-choices">
+              <div v-if="field.type === 'array' && suggestions(field).length" class="quick-choices"
+                role="group" aria-label="示例候选项">
                 <button v-for="option in suggestions(field)" :key="option" type="button" class="button"
                   :disabled="lines(field.pointer).includes(option)" @click="addChoice(field.pointer, option)">
-                  {{ field.pointer === '/companies' ? companyNames[option] || option : option }}
+                  {{ suggestionLabels[option] || option }}
                 </button>
               </div>
               <small :id="controlId(field.pointer) + '-help'" :class="{ problem: errors[field.pointer] }">{{ errors[field.pointer] || hint(field) }}</small>

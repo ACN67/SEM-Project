@@ -38,7 +38,6 @@
       "/period/from": "2023",
       "/period/to": "2024",
       "/indicator": "sales",
-      "/granularity": "quarter",
       "/as_of": "2025-01-13"
     }
   },
@@ -60,7 +59,6 @@
     "title": "中国纯电动乘用车进入德国市场研判",
     "fields": {
       "/industry": "新能源汽车",
-      "/region": "德国",
       "/period/from": "2023",
       "/period/to": "2024",
       "/origin": "中国",

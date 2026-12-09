@@ -34,6 +34,35 @@ for (const name of Object.keys(fixtures)) {
   })
 }
 
+test('all five static examples use editable fields and match W5 request values', async (t) => {
+  const examples = JSON.parse(readFileSync(new URL('../src/types/report-examples.json', import.meta.url)))
+  const { cases } = JSON.parse(readFileSync(new URL('../../data/samples/w5/cases.json', import.meta.url)))
+  const requests = new Map(cases.map(({ request }) => [request.template_id, request]))
+  const forms = Object.keys(fixtures).map(form)
+  assert.equal(forms.length, 5)
+  assert.deepEqual(Object.keys(examples).sort(), forms.map(({ template }) => template.template_id).sort())
+  assert.deepEqual([...requests.keys()].sort(), Object.keys(examples).sort())
+  for (const { schema, template } of forms) {
+    await t.test(template.template_id, () => {
+      const fields = schemaFields(schema)
+        .filter(({ pointer }) => template.report_type !== 'overseas_assessment' || pointer !== '/region')
+      const editablePointers = new Set(fields.filter((field) => field.const === undefined).map(({ pointer }) => pointer))
+      const values = initialValues(fields)
+      for (const [pointer, value] of Object.entries(examples[template.template_id].fields)) {
+        assert.ok(editablePointers.has(pointer), pointer + ' is not an editable form field')
+        values[pointer] = Array.isArray(value) ? value.join('\n') : value
+      }
+      const { spec, errors } = prepareSpec(template, fields, values)
+      assert.deepEqual(errors, {})
+      for (const key of schema.required) assert.ok(Object.hasOwn(spec, key), 'Missing required field: ' + key)
+      assert.ok(Object.keys(spec).every((key) => Object.hasOwn(schema.properties, key)))
+      for (const [key, value] of Object.entries(requests.get(template.template_id))) {
+        assert.deepEqual(spec[key], value, key)
+      }
+    })
+  }
+})
+
 test('validates comparison count and uniqueness, period ordering, and required policy dates', () => {
   const comparison = form('Comparison')
   const fields = schemaFields(comparison.schema)

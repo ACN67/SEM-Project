@@ -286,28 +286,69 @@ test('landing navigation, demo source and report creation on desktop and mobile'
   }
 })
 
-test('quick fill completes every example, preserves edits and restores a form after switching', async () => {
+test('quick fill completes every example, clears errors and restores both form drafts', async () => {
   const cases = JSON.parse(await readFile(new URL('../../data/samples/w5/cases.json', import.meta.url), 'utf8')).cases
   const page = await browser.newPage()
   try {
     await open(page, 'new')
-    await page.locator('#field-region').fill('自选地区')
-    await button(page, '填入示例').click()
-    assert.equal(await page.locator('#field-region').inputValue(), '自选地区')
-    await page.getByRole('button', { name: /^企业对标/ }).click()
-    await button(page, '比亚迪').click()
-    await button(page, '上汽集团').click()
-    assert.equal(await page.locator('#field-companies').inputValue(), 'byd\nsaic')
-    await page.getByRole('button', { name: /^产业分析/ }).click()
-    await page.locator('#field-region').waitFor()
-    assert.equal(await page.locator('#field-region').inputValue(), '自选地区')
+    const region = page.locator('#field-region')
+    const companies = page.locator('#field-companies')
+    const industry = page.getByRole('button', { name: /^产业分析/ })
+    const comparison = page.getByRole('button', { name: /^企业对标/ })
+    const fillExample = button(page, '填入示例')
+    const byd = button(page, '比亚迪（byd）')
+    const saic = button(page, '上汽集团（saic）')
+    await region.fill('自选地区')
+    await fillExample.click()
+    assert.equal(await region.inputValue(), '自选地区')
+    await comparison.click()
+    await companies.waitFor()
+    assert.equal(await region.inputValue(), '')
+    await page.getByRole('button', { name: '生成报告' }).click()
+    await hasText(page, '至少填写 2 项，每行一项。')
+    assert.equal(await companies.getAttribute('aria-invalid'), 'true')
+    await byd.click()
+    assert.equal(await companies.getAttribute('aria-invalid'), 'false')
+    assert.equal(await page.locator('#field-companies-help').textContent(), '每行填写一家企业，至少两家。')
+    assert.equal(await byd.isDisabled(), true)
+    await saic.click()
+    assert.equal(await saic.isDisabled(), true)
+    assert.equal(await companies.inputValue(), 'byd\nsaic')
+    await industry.click()
+    await page.locator('.panel-heading').getByText('产业分析', { exact: true }).waitFor()
+    await region.waitFor()
+    assert.equal(await region.inputValue(), '自选地区')
+    assert.equal(await companies.count(), 0)
+    await comparison.click()
+    await companies.waitFor()
+    assert.equal(await companies.inputValue(), 'byd\nsaic')
+    assert.equal(await region.inputValue(), '')
+    await fillExample.click()
+    assert.equal(await region.inputValue(), '中国')
+    assert.equal(await fillExample.isDisabled(), true)
     for (const [label, kind] of forms) {
       await page.goto('about:blank')
       await open(page, 'new')
       await page.getByRole('button', { name: new RegExp('^' + label) }).click()
-      await button(page, '填入示例').click()
+      await fillExample.click()
       await submitForm(page, cases.find((item) => item.request.report_type === kind).request)
     }
+  } finally {
+    await page.close()
+  }
+})
+
+test('static examples and quick choices fit the mobile create form', async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  try {
+    await open(page, 'new')
+    await page.getByRole('button', { name: /^企业对标/ }).click()
+    await page.locator('.example-fill').waitFor({ state: 'visible' })
+    const choices = page.locator('.quick-choices').and(page.getByRole('group', { name: '示例候选项' }))
+      .filter({ has: button(page, '比亚迪（byd）') })
+    await choices.waitFor({ state: 'visible' })
+    await choices.getByRole('button', { name: '上汽集团（saic）' }).waitFor({ state: 'visible' })
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true)
   } finally {
     await page.close()
   }

@@ -1,0 +1,72 @@
+{
+  "industry_analysis_v1": {
+    "title": "中国新能源汽车产业分析",
+    "fields": {
+      "/industry": "新能源汽车",
+      "/region": "中国",
+      "/period/from": "2022",
+      "/period/to": "2024",
+      "/focus": [
+        "市场规模",
+        "政策环境",
+        "趋势与挑战"
+      ],
+      "/as_of": "2025-12-03"
+    }
+  },
+  "enterprise_comparison_v1": {
+    "title": "比亚迪与上汽集团研发投入对标",
+    "fields": {
+      "/industry": "新能源汽车",
+      "/region": "中国",
+      "/period/from": "2023",
+      "/period/to": "2024",
+      "/companies": [
+        "byd",
+        "saic"
+      ],
+      "/focus": [
+        "研发投入"
+      ]
+    }
+  },
+  "industry_prosperity_v1": {
+    "title": "中国新能源汽车季度景气",
+    "fields": {
+      "/industry": "新能源汽车",
+      "/region": "中国",
+      "/period/from": "2023",
+      "/period/to": "2024",
+      "/indicator": "sales",
+      "/granularity": "quarter",
+      "/as_of": "2025-01-13"
+    }
+  },
+  "investment_attraction_v1": {
+    "title": "合肥动力电池配套招商研判",
+    "fields": {
+      "/industry": "新能源汽车",
+      "/region": "合肥",
+      "/period/from": "2021",
+      "/period/to": "2025",
+      "/focus": [
+        "动力电池配套"
+      ],
+      "/target_segment": "动力电池配套",
+      "/as_of": "2024-12-31"
+    }
+  },
+  "overseas_assessment_v1": {
+    "title": "中国纯电动乘用车进入德国市场研判",
+    "fields": {
+      "/industry": "新能源汽车",
+      "/region": "德国",
+      "/period/from": "2023",
+      "/period/to": "2024",
+      "/origin": "中国",
+      "/target_market": "德国",
+      "/product": "纯电动乘用车",
+      "/as_of": "2025-01-06"
+    }
+  }
+}

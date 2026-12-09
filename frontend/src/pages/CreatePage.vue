@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { api, ApiError, errorText, idempotentAction } from '../api/client.js'
 import { jobLink } from '../stores/navigation.js'
 import { initialValues, latestTemplates, optionLabels, prepareSpec, schemaFields, validationMessages } from '../types/forms.js'
+import examples from '../types/report-examples.json'
 import { reportTypes } from '../types/workflow.js'
 
 const templates = ref([])
@@ -25,6 +26,36 @@ const fields = computed(() => detail.value ? schemaFields(detail.value.input_sch
   .filter((field) => type.value !== 'overseas_assessment' || field.pointer !== '/region') : [])
 const basics = computed(() => fields.value.filter((field) => !advanced(field)))
 const settings = computed(() => fields.value.filter(advanced))
+const example = computed(() => examples[detail.value?.template_id])
+const drafts = new Map()
+const draftKey = (template) => JSON.stringify([template.template_id, template.version])
+const year = new Date().getFullYear()
+const years = Array.from({ length: 21 }, (_, index) => String(year - index))
+const companyNames = { byd: '比亚迪', saic: '上汽集团' }
+
+function suggestions(field) {
+  if (field.pointer.startsWith('/period/')) return years
+  const value = example.value?.fields[field.pointer]
+  if (field.pointer === '/region') return ['中国', '合肥', '德国']
+  return value == null ? [] : [].concat(value)
+}
+function lines(pointer) {
+  return String(values.value[pointer] || '').split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
+}
+function addChoice(pointer, value) {
+  const items = lines(pointer)
+  if (!items.includes(value)) values.value[pointer] = [...items, value].join('\n')
+}
+const blankExampleFields = computed(() => fields.value.filter(({ pointer, enum: options, const: fixed }) =>
+  fixed === undefined && example.value?.fields[pointer] != null && !String(values.value[pointer] ?? '').trim()
+  && (!options || options.includes(example.value.fields[pointer]))))
+function fillExample() {
+  for (const { pointer } of blankExampleFields.value) {
+    const value = example.value.fields[pointer]
+    values.value[pointer] = Array.isArray(value) ? value.join('\n') : value
+    delete errors.value[pointer]
+  }
+}
 const create = idempotentAction('create-report')
 let listController
 let detailController
@@ -77,6 +108,7 @@ function selectType(kind) {
 async function loadDetail() {
   detailController?.abort()
   const item = candidates.value.find((candidate) => candidate.template_id === templateId.value)
+  if (detail.value) drafts.set(draftKey(detail.value), { ...values.value })
   detail.value = null
   errors.value = {}
   submitError.value = ''
@@ -91,7 +123,7 @@ async function loadDetail() {
     const next = await api.template(item.template_id, item.version, controller.signal)
     if (controller.signal.aborted) return
     detail.value = next
-    values.value = initialValues(fields.value)
+    values.value = drafts.get(draftKey(next)) ?? initialValues(fields.value)
   } catch (cause) {
     if (!controller.signal.aborted) detailError.value = errorText(cause)
   } finally {
@@ -171,6 +203,10 @@ onUnmounted(() => {
             </select>
           </div>
 
+          <div v-if="example" class="example-fill">
+            <div><strong>{{ example.title }}</strong><small>使用示例补全空白项，填入后仍可修改。</small></div>
+            <button class="button" type="button" :disabled="!blankExampleFields.length" @click="fillExample">填入示例</button>
+          </div>
           <div class="field-grid">
             <div v-for="field in basics" :key="field.pointer" class="field" :class="{ wide: field.type === 'array' }">
               <label :for="controlId(field.pointer)">{{ labelFor(field) }}</label>
@@ -185,9 +221,19 @@ onUnmounted(() => {
               </select>
               <input v-else :id="controlId(field.pointer)" v-model="values[field.pointer]"
                 :type="field.format === 'date' ? 'date' : 'text'"
+                :list="field.format !== 'date' && suggestions(field).length ? controlId(field.pointer) + '-options' : undefined"
                 :inputmode="field.pointer.startsWith('/period/') ? 'numeric' : undefined"
                 :aria-required="field.required" :aria-invalid="!!errors[field.pointer]"
                 :aria-describedby="controlId(field.pointer) + '-help'">
+              <datalist v-if="field.type === 'string' && !field.enum && field.const === undefined && field.format !== 'date' && suggestions(field).length" :id="controlId(field.pointer) + '-options'">
+                <option v-for="option in suggestions(field)" :key="option" :value="option">{{ option === 'sales' ? '销量' : option }}</option>
+              </datalist>
+              <div v-if="field.type === 'array' && suggestions(field).length" class="quick-choices">
+                <button v-for="option in suggestions(field)" :key="option" type="button" class="button"
+                  :disabled="lines(field.pointer).includes(option)" @click="addChoice(field.pointer, option)">
+                  {{ field.pointer === '/companies' ? companyNames[option] || option : option }}
+                </button>
+              </div>
               <small :id="controlId(field.pointer) + '-help'" :class="{ problem: errors[field.pointer] }">{{ errors[field.pointer] || hint(field) }}</small>
             </div>
           </div>
@@ -221,3 +267,10 @@ onUnmounted(() => {
     </section>
   </div>
 </template>
+
+<style scoped>
+.example-fill { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 12px 16px; margin-bottom: 20px; border: 1px solid var(--line); border-radius: 8px; background: var(--tint); }
+.example-fill small { display: block; margin-top: 2px; }
+.quick-choices { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.quick-choices .button { min-height: 30px; padding: 3px 10px; color: var(--accent); }
+</style>

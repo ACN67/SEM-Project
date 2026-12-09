@@ -285,3 +285,30 @@ test('landing navigation, demo source and report creation on desktop and mobile'
     await page.close()
   }
 })
+
+test('quick fill completes every example, preserves edits and restores a form after switching', async () => {
+  const cases = JSON.parse(await readFile(new URL('../../data/samples/w5/cases.json', import.meta.url), 'utf8')).cases
+  const page = await browser.newPage()
+  try {
+    await open(page, 'new')
+    await page.locator('#field-region').fill('自选地区')
+    await button(page, '填入示例').click()
+    assert.equal(await page.locator('#field-region').inputValue(), '自选地区')
+    await page.getByRole('button', { name: /^企业对标/ }).click()
+    await button(page, '比亚迪').click()
+    await button(page, '上汽集团').click()
+    assert.equal(await page.locator('#field-companies').inputValue(), 'byd\nsaic')
+    await page.getByRole('button', { name: /^产业分析/ }).click()
+    await page.locator('#field-region').waitFor()
+    assert.equal(await page.locator('#field-region').inputValue(), '自选地区')
+    for (const [label, kind] of forms) {
+      await page.goto('about:blank')
+      await open(page, 'new')
+      await page.getByRole('button', { name: new RegExp('^' + label) }).click()
+      await button(page, '填入示例').click()
+      await submitForm(page, cases.find((item) => item.request.report_type === kind).request)
+    }
+  } finally {
+    await page.close()
+  }
+})

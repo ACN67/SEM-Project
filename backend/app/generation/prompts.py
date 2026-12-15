@@ -66,8 +66,11 @@ def chapter_instructions(spec: m.Spec, *, synthesis: bool) -> str:
 都是含 text、evidence_ids、metric_ids 的对象。缺失值用文字说明，引用数组可为空。
 表内原始指标照录 value 的数值与 unit，不换算或舍入金额。同比使用已计算值，
 按百分数保留两位小数并保留负号（负增长写成“同比为负百分数”，不可用“下降”替代数值的负号），比较增速时使用原精度。
-图表只给意图。chart_request 要与 chart_ref 的 block_id 和 chart_id 对应，并使用包内指标；
-指标不够时用说明段落代替。受模板指定图表类型约束（若有）。
+当 task.desired_chart 非空且包内有符合本章问题、单位一致的可绘制指标时，必须在 blocks 中插入 chart_ref，
+并在 chart_requests 中提交对应的 ChartRequest。两处的 block_id 和 chart_id 须一致，type 取 task.desired_chart。
+source_metric_ids 全部来自包内同一单位、口径可比的结构化指标，覆盖研究期内相关期间及企业。
+同比变化图仅选单位为 % 的已派生同比指标 ID；规模、注册量和研发投入图仅选对应的原始绝对值指标 ID。
+指标不足时用说明段落交代缺口，不从正文取数或补造观测。
 完整保留 task.chapter_id 和 task.title；block_id 在章内唯一并按版面顺序输出。
 本类报告规则：{REPORT_RULES[spec.report_type]}
 只输出一个符合下述 JSON Schema 的 JSON 对象，禁止 Markdown 围栏和附加文字。

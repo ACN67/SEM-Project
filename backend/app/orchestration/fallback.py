@@ -43,7 +43,20 @@ class FixedWriter:
         }]
         requests: list[dict] = []
         desired = task.get("desired_chart")
-        if desired and metric_ids:
+        chart_ids = []
+        if desired and task["section_key"] == "change" and "quarterly_analysis" in payload:
+            chart_ids = [row["yoy_metric_id"] for row in payload["quarterly_analysis"]["year_over_year"]]
+        elif desired:
+            period = payload["spec"]["period"]
+            candidates = [item for item in metrics if not item["formula_id"]
+                          and period["from"] <= item["period"][:4] <= period["to"]
+                          and item["granularity"] == payload["spec"].get("granularity", item["granularity"])
+                          and (not task["required_metrics"] or item["indicator"] in task["required_metrics"])]
+            if candidates:
+                first = candidates[0]
+                chart_ids = [item["metric_id"] for item in candidates
+                             if all(item[key] == first[key] for key in ("indicator", "unit", "currency", "granularity"))]
+        if chart_ids:
             blocks.append({
                 "type": "chart_ref",
                 "block_id": "b2",
@@ -54,7 +67,7 @@ class FixedWriter:
                 "block_id": "b2",
                 "title": f"{task['title']}示意",
                 "type": desired,
-                "source_metric_ids": metric_ids,
+                "source_metric_ids": chart_ids,
             })
         chapter = {
             "chapter_id": task["chapter_id"],

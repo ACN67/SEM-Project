@@ -32,7 +32,7 @@ class TemplateTests(unittest.TestCase):
                 Draft202012Validator(
                     template.input_schema, format_checker=Draft202012Validator.FORMAT_CHECKER,
                 ).validate(data)
-                spec, resolved_template = self.catalog.validate_request(data)
+                spec, resolved_template = self.catalog.validate_request(data, version=1)
                 self.assertEqual(resolved_template, template)
                 outline = plan_outline(spec, template)
                 self.assertEqual(outline.chapters[0].section_key, "summary")
@@ -50,6 +50,21 @@ class TemplateTests(unittest.TestCase):
                 template.sections.clear()
                 self.assertTrue(self.catalog.get_template(spec.template_id, 1).sections)
                 self.assertTrue(self.catalog.get_template(spec.template_id, 1).input_schema["required"])
+
+    def test_chart_templates_default_to_v2_and_v1_remains_available(self):
+        for kind, chapter, previous, metrics in (
+            ("enterprise_comparison", "operations", "table", ["rd_investment"]),
+            ("industry_prosperity", "change", None, ["sales"]),
+            ("overseas_assessment", "market", None, []),
+        ):
+            with self.subTest(kind=kind):
+                payload = self.request(kind)
+                _, old = self.catalog.validate_request(payload, version=1)
+                spec, current = self.catalog.validate_request(payload)
+                self.assertEqual(current.version, 2)
+                self.assertEqual(next(s.desired_chart for s in old.sections if s.chapter_id == chapter), previous)
+                task = next(t for t in plan_outline(spec, current).chapters if t.chapter_id == chapter)
+                self.assertEqual((task.desired_chart, task.required_metrics), ("bar", metrics))
 
     def assert_invalid(self, payload, *paths):
         with self.assertRaises(ServiceError) as error:

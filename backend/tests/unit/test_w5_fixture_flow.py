@@ -4,6 +4,8 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from io import BytesIO
 import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import Mock
 
@@ -13,7 +15,9 @@ from backend.app.contracts import models as m
 from backend.app.contracts.services import ServiceError
 from backend.app.contracts.validation import check_snapshot
 from backend.app.generation import GenerationService
+from backend.app.orchestration import FixedWriter
 from backend.app.quality import QualityService, render_chart_png
+from orchestration_helpers import build_stack, run_until_terminal
 from w5_fixture_knowledge import W5FixtureKnowledge
 
 
@@ -52,6 +56,38 @@ class W5FixtureKnowledgeTests(unittest.TestCase):
         self.assertEqual(len(self.knowledge.get_metrics(m.Filters(as_of="2023-01-12"), versions)), 1)
         self.assertEqual(self.knowledge.get_metrics(m.Filters(industries=["unrelated"]), versions), [])
 
+    def test_german_market_includes_reviewed_eu_policy_and_registration_sources(self):
+        versions = self.knowledge.source_version_ids("R05")
+        filters = m.Filters(regions=["德国"], industries=["新能源汽车"], as_of="2025-01-06")
+        def evidence_ids(filters, versions):
+            return {e.evidence_id for e in self.knowledge.retrieve("德国", filters, 50, versions)}
+
+        case = self.knowledge.cases["R05"]
+        self.assertEqual(evidence_ids(filters, versions), set(case["evidence_keys"]))
+        self.assertEqual({m.metric_id for m in self.knowledge.get_metrics(filters, versions)},
+                         set(case["metric_record_ids"]))
+        for updates in ({"regions": ["中国"]}, {"industries": ["钢铁"]}):
+            scoped = filters.model_copy(update=updates)
+            self.assertFalse(evidence_ids(scoped, versions))
+            self.assertFalse(self.knowledge.get_metrics(scoped, versions))
+        earlier = m.Filters(regions=["德国"], industries=["新能源汽车"], as_of="2025-01-05")
+        self.assertNotIn("EV-R05-KBA-XLSX-AL488", evidence_ids(earlier, versions))
+        self.assertEqual([m.period for m in self.knowledge.get_metrics(earlier, versions)], ["2023"])
+        policy_only = [self.knowledge.evidence_records["EV-R05-EU-ANTISUBSIDY"]["document_version_id"]]
+        self.assertEqual(evidence_ids(filters, policy_only), {"EV-R05-EU-ANTISUBSIDY"})
+        self.assertFalse(self.knowledge.get_metrics(filters, policy_only))
+
+    def test_chapter_filters_keep_company_disclosures_and_local_capability(self):
+        versions = [r["document_version_id"] for r in self.knowledge.evidence_records.values()]
+        filters = m.Filters(regions=["中国"], industries=["新能源汽车"], entity_ids=["saic"])
+        evidence = self.knowledge.retrieve("新能源汽车", filters, 10, versions)
+        self.assertEqual({e.evidence_id for e in evidence},
+                         {"EV-R02-SAIC-2023-P13", "EV-R02-SAIC-2024-P13"})
+        self.assertEqual({m.entity_id for m in self.knowledge.get_metrics(filters, versions)}, {"saic"})
+        local = m.Filters(regions=["合肥"], industries=["新能源汽车"], as_of="2024-12-31")
+        self.assertEqual({e.evidence_id for e in self.knowledge.retrieve("合肥", local, 10, versions)},
+                         set(self.knowledge.cases["R04"]["evidence_keys"]))
+
     def test_filters_unknown_versions_and_ingest_are_explicit(self):
         filters = m.Filters(indicators=["rd_investment"])
         versions = self.knowledge.source_version_ids("R02")
@@ -78,6 +114,29 @@ class W5EndToEndFixtureTests(unittest.TestCase):
         self.knowledge = W5FixtureKnowledge()
         self.context = self.knowledge.case_context("R01")
         self.quality = QualityService()
+
+    def test_r05_six_chapters_reach_exportable_snapshot(self):
+        with TemporaryDirectory() as directory:
+            writer = Mock(wraps=FixedWriter())
+            stack = build_stack(Path(directory), writer=writer)
+            accepted = stack.orchestration.schedule_report(self.knowledge.cases["R05"]["request"], "r05")
+            detail = run_until_terminal(stack.orchestration, accepted.job_id)
+            self.assertEqual(detail.status, "COMPLETED", detail.error)
+            self.assertEqual({c.chapter_id for c in detail.chapters if c.status == "SUCCEEDED"},
+                             {"scope", "market", "policy", "risk", "entry", "summary"})
+            self.assertEqual(writer.complete.call_count, 6)
+            for call in writer.complete.call_args_list:
+                package = json.loads(call.args[1])
+                self.assertEqual({e["evidence_id"] for e in package["evidences"]},
+                                 set(self.knowledge.cases["R05"]["evidence_keys"]))
+                self.assertEqual({m["metric_id"] for m in package["metrics"] if not m["formula_id"]},
+                                 set(self.knowledge.cases["R05"]["metric_record_ids"]))
+            document = stack.store.get_version(accepted.report_id, detail.result_version_id)
+            self.assertTrue(document.exportable)
+            self.assertEqual(document.quality.issues, [])
+            self.assertEqual({e.evidence_id for e in document.evidences},
+                             set(self.knowledge.cases["R05"]["evidence_keys"]))
+            check_snapshot(document)
 
     def _model_output(self) -> str:
         raw_ids = [

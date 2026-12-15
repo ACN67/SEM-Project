@@ -62,7 +62,10 @@ def chapter_instructions(spec: m.Spec, *, synthesis: bool) -> str:
 在 missing_evidence 写明未能回答的问题、缺少的资料或口径以及受影响的判断：
 仅当包内完全缺少回答本章核心必需问题的基础证据、导致无法形成有效主体结论时才将 required 设为 true；
 若包内已有证据可完成主体写作，仅属于口径细则、补充维度或阶段性局限说明，必须将 required 设为 false。摘要保留正文的核心判断及限制。
-派生指标使用已计算值。同比按百分数保留两位小数，比较增速时使用原精度。
+表格的 columns 是列名字符串数组，rows 的每行与 columns 等长。每个单元格（含行名、缺失值）
+都是含 text、evidence_ids、metric_ids 的对象。缺失值用文字说明，引用数组可为空。
+表内原始指标照录 value 的数值与 unit，不换算或舍入金额。同比使用已计算值，
+按百分数保留两位小数并保留负号（负增长写成“同比为负百分数”，不可用“下降”替代数值的负号），比较增速时使用原精度。
 图表只给意图。chart_request 要与 chart_ref 的 block_id 和 chart_id 对应，并使用包内指标；
 指标不够时用说明段落代替。受模板指定图表类型约束（若有）。
 完整保留 task.chapter_id 和 task.title；block_id 在章内唯一并按版面顺序输出。

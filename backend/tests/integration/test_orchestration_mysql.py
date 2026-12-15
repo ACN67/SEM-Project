@@ -57,6 +57,25 @@ class StoreMySQLTests(unittest.TestCase):
         self.assertTrue(self.store.reserve_budget(Decimal('60'),Decimal('100')))
         self.assertFalse(MySqlStore(self.connect).reserve_budget(Decimal('50'),Decimal('100')))
 
+    def test_concurrent_budget_reservations_stop_at_limit(self):
+        from concurrent.futures import ThreadPoolExecutor
+        from decimal import Decimal
+        from threading import Barrier
+
+        for store in (self.store, MemoryStore()):
+            with self.subTest(store=type(store).__name__):
+                barrier = Barrier(3, timeout=5)
+
+                def reserve():
+                    barrier.wait()
+                    return store.reserve_budget(Decimal("1"), Decimal("2"))
+
+                with ThreadPoolExecutor(max_workers=3) as pool:
+                    results = [pool.submit(reserve) for _ in range(3)]
+                    self.assertEqual(sum(result.result() for result in results), 2)
+                self.assertFalse(store.reserve_budget(Decimal("1"), Decimal("2")))
+                self.assertTrue(store.reserve_budget(Decimal("1"), Decimal("3")))
+
     def test_edit_keeps_original_snapshot_after_reopening_store(self):
         from tempfile import TemporaryDirectory
         from backend.app.contracts.models import Edit, Fact
@@ -120,6 +139,9 @@ class StoreMySQLTests(unittest.TestCase):
             store.create_report(ReportRecord(report_id='guard-r',title='test',report_type='industry_analysis',template_id='industry_analysis_v1',template_version=1),self.now)
             store.create_job(JobRecord(job_id='guard-j',report_id='guard-r',run_id='run',status='RUNNING',chapters=[ChapterRecord(chapter_id='chapter',status='RUNNING',attempt_id='current')]),self.now)
             self.assertFalse(store.finish_attempt('guard-j','chapter','old',context={'invalid':1}))
+            store.update_chapter('guard-j', 'chapter', retries=1, expected_attempt_id='current')
+            store.update_chapter('guard-j', 'chapter', retries=2, expected_attempt_id='old')
+            self.assertEqual(store.get_job('guard-j').chapters[0].retries, 1)
             store.cancel_job('guard-j',self.now)
             self.assertFalse(store.finish_attempt('guard-j','chapter','current',context={'invalid':1}))
             actual=store.get_job('guard-j')

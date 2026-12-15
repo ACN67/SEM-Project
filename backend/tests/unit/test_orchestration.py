@@ -4,6 +4,8 @@ from __future__ import annotations
 import json
 from datetime import timedelta
 from io import BytesIO
+from threading import Barrier, Lock
+from unittest.mock import patch
 import unittest
 
 from docx import Document
@@ -140,6 +142,9 @@ class OrchestrationFlowTests(unittest.TestCase):
         detail = run_until_terminal(flaky.orchestration, accepted.job_id)
         self.assertEqual(detail.status, "FAILED")
         statuses = {c.chapter_id: c.status for c in detail.chapters}
+        self.assertEqual(statuses["overview"], "SUCCEEDED")
+        overview = next(c for c in flaky.store.get_job(accepted.job_id).chapters if c.chapter_id == "overview")
+        self.assertIsNotNone(overview.content)
         self.assertEqual(statuses["market"], "FAILED")
         self.assertEqual(statuses["trend"], "SKIPPED")
         # Only failed jobs can be retried; a queued job is rejected.
@@ -178,6 +183,84 @@ class OrchestrationFlowTests(unittest.TestCase):
         detail = run_until_terminal(small.orchestration, accepted.job_id)
         self.assertEqual(detail.status, "FAILED")
         self.assertEqual(detail.error.code, "BUDGET_LIMIT")
+
+    def test_serial_configuration_never_creates_an_executor(self):
+        self.orchestration.max_parallel_chapters = 1
+        with patch("backend.app.orchestration.service.ThreadPoolExecutor") as executor:
+            _, detail = self._completed()
+        self.assertEqual(detail.status, "COMPLETED", detail.error)
+        executor.assert_not_called()
+
+    def test_ready_batch_overlaps_and_synthesis_waits_for_success(self):
+        accepted = self._create()
+        generation = self.orchestration.generation
+        generate = generation.generate_chapter
+        synthesize = generation.generate_synthesis
+        barrier = Barrier(2, timeout=5)
+        active = peak = 0
+        lock = Lock()
+        initial_pair = {"overview", "market"}
+        started = []
+        synthesis_dependencies = []
+
+        def observe_base(context):
+            nonlocal active, peak
+            chapter_id = context.task.chapter_id
+            with lock:
+                started.append(chapter_id)
+                active += 1
+                peak = max(peak, active)
+            try:
+                if chapter_id in initial_pair:
+                    barrier.wait()
+                return generate(context)
+            finally:
+                with lock:
+                    active -= 1
+
+        def observe_synthesis(context):
+            job = self.store.get_job(accepted.job_id)
+            statuses = {record.chapter_id: record.status for record in job.chapters}
+            synthesis_dependencies.append({dep: statuses[dep] for dep in context.task.depends_on})
+            return synthesize(context)
+
+        with patch.object(generation, "generate_chapter", observe_base), patch.object(
+            generation, "generate_synthesis", observe_synthesis,
+        ):
+            detail = run_until_terminal(self.orchestration, accepted.job_id)
+        self.assertEqual(detail.status, "COMPLETED", detail.error)
+        self.assertGreaterEqual(len(set(started)), 3)
+        self.assertEqual(set(started[:2]), initial_pair)
+        self.assertEqual(peak, 2)
+        self.assertTrue(any(initial_pair <= deps.keys() for deps in synthesis_dependencies))
+        self.assertTrue(all(set(deps.values()) == {"SUCCEEDED"} for deps in synthesis_dependencies))
+
+    def test_parallel_facts_use_batch_snapshot_and_commit_in_outline_order(self):
+        accepted = self._create()
+        generate = self.orchestration.generation.generate_chapter
+        barrier = Barrier(2, timeout=5)
+        pair = ("overview", "market")
+        snapshots = {}
+
+        def add_fact(context):
+            chapter_id = context.task.chapter_id
+            chapter = generate(context)
+            if chapter_id in pair:
+                snapshots[chapter_id] = (context.facts_version, list(context.facts))
+                barrier.wait()
+                chapter.fact_candidates = [m.Fact(text=chapter_id, evidence_ids=[context.evidences[0].evidence_id], metric_ids=[])]
+            return chapter
+
+        with patch.object(self.orchestration.generation, "generate_chapter", add_fact):
+            detail = run_until_terminal(self.orchestration, accepted.job_id)
+        self.assertEqual(detail.status, "COMPLETED", detail.error)
+        self.assertEqual(snapshots, {key: ("f0", []) for key in pair})
+        document = self.store.get_version(accepted.report_id, detail.result_version_id)
+        self.assertEqual([fact.text for fact in document.facts], list(pair))
+        job = self.store.get_job(accepted.job_id)
+        self.assertEqual(job.frozen.facts, document.facts)
+        self.assertEqual(job.frozen.facts_version, document.facts_version)
+        self.assertEqual(job.estimated_cost_cny, len(job.chapters) * self.orchestration.per_call_reserve_cny)
 
     def test_dependency_chapters_wait_and_inherit(self):
         accepted = self._create()
@@ -253,32 +336,32 @@ class OrchestrationFlowTests(unittest.TestCase):
 
     def test_replaced_attempt_rejects_late_success_and_failure(self):
         from backend.app.contracts.services import ServiceError
-        for fail in (False, True):
-            with self.subTest(fail=fail):
-                accepted = self._create('late-' + str(fail))
+        for outcome in ("success", "failure", "retryable"):
+            with self.subTest(outcome=outcome):
+                accepted = self._create('late-' + outcome)
                 claimed = self.store.claim_next_queued(self.stack.clock.now())
-                frozen, outline = self.orchestration._plan_job(claimed)
-                tasks = {t.chapter_id: t for t in outline.chapters}
-                task = next(t for t in outline.chapters if not t.depends_on)
                 original = self.orchestration._generate_and_check
                 def replace(job_id, frozen, task):
                     result = original(job_id, frozen, task)
+                    if task.chapter_id != "overview":
+                        return result
                     self.store.update_chapter(job_id, task.chapter_id, attempt_id='replacement')
-                    if fail:
-                        raise ServiceError(m.ErrorInfo(code='OLD_CALL', message='old', retryable=False, details={}))
+                    if outcome != 'success':
+                        raise ServiceError(m.ErrorInfo(code='OLD_CALL', message='old',
+                                                       retryable=outcome == 'retryable', details={}))
                     return result
                 self.orchestration._generate_and_check = replace
-                failed = {}
                 try:
-                    self.orchestration._run_chapter(accepted.job_id, frozen, tasks, task.chapter_id, failed)
+                    self.orchestration._execute_job(claimed)
                 finally:
                     self.orchestration._generate_and_check = original
-                chapter = next(c for c in self.store.get_job(accepted.job_id).chapters if c.chapter_id == task.chapter_id)
+                chapter = next(c for c in self.store.get_job(accepted.job_id).chapters if c.chapter_id == "overview")
                 self.assertEqual(chapter.status, 'RUNNING')
                 self.assertEqual(chapter.attempt_id, 'replacement')
+                self.assertEqual(chapter.retries, 0)
                 self.assertIsNone(chapter.error)
                 self.assertIsNone(chapter.content)
-                self.assertEqual(failed, {})
+                self.assertEqual(self.store.get_job(accepted.job_id).status, "RUNNING")
                 self.assertFalse(any(c.status == 'SKIPPED' for c in self.store.get_job(accepted.job_id).chapters))
                 self.orchestration.cancel_job(accepted.job_id)
 

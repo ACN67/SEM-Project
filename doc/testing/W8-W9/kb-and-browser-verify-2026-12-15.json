@@ -1,0 +1,36 @@
+{
+  "kb_real_ingest": {
+    "date": "2026-12-15",
+    "database": "MySQL 8.0 sem_project (migrations 010-021)",
+    "embedding_model": "BAAI/bge-small-zh-v1.5 (offline local cache)",
+    "vector_store": "Chroma",
+    "dedup_same_content_version_match": true,
+    "v1_document_id": "611bccd70207433f8b6beccbbed5b420",
+    "v1_version_id": "2ab8a5ea4d2e4a8a92df45f935ac48de",
+    "v2_version_id": "f37611ef3c5b4f2da5a8943039357c8c",
+    "same_doc_new_version_on_replace": true,
+    "empty_frozen_set_returns_zero": true,
+    "v1_traceable_after_v2_replace": true,
+    "v1_hit_locator": {
+      "kind": "docx",
+      "section_path": [
+        "中国新能源汽车市场规模（2024版-1797338915）"
+      ],
+      "paragraph": 2
+    },
+    "v2_hit_excerpt": "2025年修订版：中国新能源汽车产业向智能化与固态电池方向加速演进。",
+    "csv_ingested_ready": true,
+    "reopened_index_traceable": true
+  },
+  "real_browser_e2e": {
+    "date": "2026-12-15",
+    "browser": "Playwright Chromium",
+    "backend": "Real FastAPI + MySQL 8.0 + LibreOffice (port 18891)",
+    "frontend": "Real Vite SPA (port 18892)",
+    "reports_list_loaded": true,
+    "r01_real_version_rendered": true,
+    "pdf_export_button_enabled": true,
+    "create_page_live_templates_loaded": true,
+    "page_errors": []
+  }
+}

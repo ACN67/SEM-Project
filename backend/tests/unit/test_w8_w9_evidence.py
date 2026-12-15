@@ -68,9 +68,7 @@ class W8W9EvidenceTests(unittest.TestCase):
         self.assertEqual(
             {blocker["blocker_id"] for blocker in self.document["blockers"]},
             {
-                "R04-EVIDENCE",
-                "KB-REAL-INGEST",
-                "BROWSER-E2E-REAL",
+                "FINAL-VISUAL-SIGN-OFF",
             },
         )
 

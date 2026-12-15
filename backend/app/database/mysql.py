@@ -20,6 +20,7 @@ from pydantic import TypeAdapter
 
 from ..contracts import models as m
 from ..contracts.services import ServiceError
+from . import admin_kb as kb
 from .store import (
     UNSET,
     ChapterRecord,
@@ -95,7 +96,25 @@ def _cost(value) -> Decimal:
     return Decimal(str(value or 0))
 
 
-class MySqlStore:
+def _public_labels(payload):
+    return {k:v for k,v in json.loads(payload or "{}").items() if not k.startswith("_")}
+
+
+def _admin_row(row):
+    if row is None:
+        return None
+    row.pop("active_url_hash", None)
+    for key in list(row):
+        if key.endswith("_json"):
+            row[key[:-5]] = json.loads(row.pop(key))
+        elif isinstance(row[key], datetime):
+            row[key] = _aware(row[key])
+    if "enabled" in row:
+        row["enabled"] = bool(row["enabled"])
+    return row
+
+
+class MySqlStore(kb.SourceLookup):
     """Store implementation backed by the 020/021 report orchestration tables."""
 
     def __init__(self, connect, *, document_connect=None):
@@ -758,6 +777,233 @@ class MySqlStore:
             )
             row = cursor.fetchone()
             return self._document_record(row) if row else None
+
+    def get_document_labels(self, document_version_id):
+        with self._document_connect() as c, c.cursor() as q:
+            q.execute(
+                "SELECT payload FROM knowledge_labels WHERE document_version_id=%s",
+                (document_version_id,),
+            )
+            row = q.fetchone()
+            return _public_labels(row["payload"]) if row else {}
+
+    def set_document_labels(self, document_version_id, labels):
+        with self._document_connect() as c, c.cursor() as q:
+            c.begin()
+            q.execute(
+                "SELECT document_id FROM document_versions WHERE document_version_id=%s FOR UPDATE",
+                (document_version_id,),
+            )
+            if not q.fetchone():
+                raise kb.missing()
+            q.execute(
+                "SELECT payload FROM knowledge_labels WHERE document_version_id=%s FOR UPDATE",
+                (document_version_id,),
+            )
+            row = q.fetchone()
+            payload = json.loads(row["payload"]) if row else {}
+            payload.update({k: v for k, v in labels.items() if not k.startswith("_")})
+            q.execute(
+                "INSERT INTO knowledge_labels VALUES (%s,%s) ON DUPLICATE KEY UPDATE payload=VALUES(payload)",
+                (document_version_id, _dump(payload)),
+            )
+            c.commit()
+            return _public_labels(_dump(payload))
+
+    def list_documents_with_labels(self, page, limit):
+        with self._document_connect() as c, c.cursor() as q:
+            q.execute("SELECT COUNT(*) AS total FROM document_versions")
+            total = q.fetchone()["total"]
+            q.execute(
+                "SELECT v.*,l.payload FROM document_versions v LEFT JOIN knowledge_labels l "
+                "USING(document_version_id) ORDER BY registration_order DESC LIMIT %s OFFSET %s",
+                (limit, (page - 1) * limit),
+            )
+            return total, [
+                dict(
+                    self._document_record(r).model_dump(),
+                    labels=_public_labels(r["payload"]),
+                    original_filename=r["original_filename"],
+                    created_at=_aware(r["created_at"]),
+                )
+                for r in q.fetchall()
+            ]
+
+    def seed_trusted_sources(self):
+        with self._document_connect() as c, c.cursor() as q:
+            c.begin()
+            q.execute("SELECT source_id FROM kb_trusted_sources LIMIT 1")
+            if not q.fetchone():
+                for source in kb.defaults():
+                    self._insert_source(q, source, seed=True)
+            c.commit()
+
+    def list_trusted_sources(self):
+        with self._document_connect() as c, c.cursor() as q:
+            q.execute("SELECT * FROM kb_trusted_sources ORDER BY created_at,source_id")
+            return [_admin_row(r) for r in q.fetchall()]
+
+    def get_trusted_source(self, source_id):
+        with self._document_connect() as c, c.cursor() as q:
+            q.execute(
+                "SELECT * FROM kb_trusted_sources WHERE source_id=%s", (source_id,)
+            )
+            return _admin_row(q.fetchone())
+
+    @staticmethod
+    def _insert_source(q, source, seed=False):
+        suffix = " ON DUPLICATE KEY UPDATE source_id=source_id" if seed else ""
+        q.execute(
+            "INSERT INTO kb_trusted_sources (source_id,name,domain,source_type,feed_url,"
+            "default_industries_json,default_regions_json,enabled) VALUES (%s,%s,%s,%s,%s,%s,%s,%s)"
+            + suffix,
+            (
+                source["source_id"],
+                source["name"],
+                source["domain"],
+                source["source_type"],
+                source.get("feed_url"),
+                _dump(source.get("default_industries", [])),
+                _dump(source.get("default_regions", [])),
+                source.get("enabled", True),
+            ),
+        )
+
+    def upsert_trusted_source(self, source):
+        key = source["source_id"]
+        try:
+            if self.get_trusted_source(key):
+                return self.update_trusted_source(
+                    key, {k: v for k, v in source.items() if k != "source_id"}
+                )
+            with self._document_connect() as c, c.cursor() as q:
+                self._insert_source(q, source)
+        except pymysql.IntegrityError as exc:
+            raise kb.conflict() from exc
+        return self.get_trusted_source(key)
+
+    def _patch_kb(self, table, key, patch, allowed, expected=None):
+        column = "source_id" if table == "kb_trusted_sources" else "candidate_id"
+        if patch.keys() - allowed:
+            raise ValueError("Invalid admin update fields")
+        with self._document_connect() as c, c.cursor() as q:
+            c.begin()
+            select = f"SELECT * FROM {table} WHERE {column}=%s"
+            q.execute(select + " FOR UPDATE", (key,))
+            row = q.fetchone()
+            if not row:
+                raise kb.missing()
+            if expected and row["status"] not in expected:
+                raise kb.conflict()
+            if patch:
+                values = {}
+                for k, v in patch.items():
+                    if k.endswith(("_industries", "_regions")):
+                        values[k + "_json"] = _dump(v)
+                    else:
+                        values[k] = _naive(v) if isinstance(v, datetime) else v
+                fields = ",".join(f"{k}=%s" for k in values)
+                try:
+                    q.execute(
+                        f"UPDATE {table} SET {fields} WHERE {column}=%s",
+                        (*values.values(), key),
+                    )
+                except pymysql.IntegrityError as exc:
+                    raise kb.conflict() from exc
+                q.execute(select, (key,))
+                row = q.fetchone()
+            c.commit()
+            return _admin_row(row)
+
+    def update_trusted_source(self, source_id, patch):
+        return self._patch_kb(
+            "kb_trusted_sources",
+            source_id,
+            patch,
+            {
+                "name",
+                "domain",
+                "source_type",
+                "feed_url",
+                "enabled",
+                "default_industries",
+                "default_regions",
+            },
+        )
+
+    def list_candidates(self, status=None, page=1, limit=20):
+        where, args = (" WHERE status=%s", (status,)) if status else ("", ())
+        with self._document_connect() as c, c.cursor() as q:
+            q.execute("SELECT COUNT(*) AS total FROM kb_candidates" + where, args)
+            total = q.fetchone()["total"]
+            q.execute(
+                "SELECT * FROM kb_candidates"
+                + where
+                + " ORDER BY created_at DESC,candidate_id LIMIT %s OFFSET %s",
+                (*args, limit, (page - 1) * limit),
+            )
+            return total, [_admin_row(r) for r in q.fetchall()]
+
+    def get_candidate(self, candidate_id):
+        with self._document_connect() as c, c.cursor() as q:
+            q.execute(
+                "SELECT * FROM kb_candidates WHERE candidate_id=%s", (candidate_id,)
+            )
+            return _admin_row(q.fetchone())
+
+    def create_candidate(self, candidate):
+        r = kb.candidate_row(candidate)
+        with self._document_connect() as c, c.cursor() as q:
+            try:
+                q.execute(
+                    "INSERT INTO kb_candidates (candidate_id,title,publisher,published_at,source_url,"
+                    "source_domain,trust_tier,summary,suggested_industries_json,suggested_regions_json,status)"
+                    " VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)",
+                    (
+                        r["candidate_id"],
+                        r["title"],
+                        r["publisher"],
+                        r["published_at"],
+                        r["source_url"],
+                        r["source_domain"],
+                        r["trust_tier"],
+                        r["summary"],
+                        _dump(r["suggested_industries"]),
+                        _dump(r["suggested_regions"]),
+                        r["status"],
+                    ),
+                )
+            except pymysql.IntegrityError:
+                q.execute(
+                    "SELECT * FROM kb_candidates WHERE active_url_hash=UNHEX(SHA2(%s,256))",
+                    (r["source_url"],),
+                )
+                existing = q.fetchone()
+                if not existing:
+                    raise
+                return _admin_row(existing)
+        return self.get_candidate(r["candidate_id"])
+
+    def update_candidate(self, candidate_id, patch, *, expected=None):
+        return self._patch_kb(
+            "kb_candidates",
+            candidate_id,
+            patch,
+            {
+                "status",
+                "document_id",
+                "document_version_id",
+                "error_message",
+                "reviewed_at",
+                "title",
+                "publisher",
+                "published_at",
+                "summary",
+                "suggested_industries",
+                "suggested_regions",
+            },
+            expected,
+        )
 
     # -- admin sessions ----------------------------------------------------
     def create_admin_session(self, session_id: str, expires_at: datetime) -> None:

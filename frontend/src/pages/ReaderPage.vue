@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { api, ApiError, errorText, idempotentAction } from '../api/client.js'
+import EvidenceGapHint from '../components/EvidenceGapHint.vue'
 import { confirmDiscard, jobLink, reportLink } from '../stores/navigation.js'
 import { evidenceLocator, formatTime, orderedChapters, reportName, safeSourceUrl } from '../types/workflow.js'
 import ChapterContent from '../components/ChapterContent.vue'
@@ -248,6 +249,7 @@ onUnmounted(() => {
             <ul><li v-for="(gap, index) in selected.chapter.missing_evidence" :key="index">
               <strong>{{ gap.question }}</strong> · {{ gap.reason }} <span v-if="gap.required" class="problem">（必需）</span>
             </li></ul>
+            <EvidenceGapHint />
           </section>
         </template>
         <p v-else class="muted">此版本没有保存该章节的内容。</p>
@@ -287,6 +289,8 @@ onUnmounted(() => {
             </li>
           </ul>
           <p v-else class="muted">此处暂无质量警告。</p>
+          <EvidenceGapHint v-if="!selected?.chapter?.missing_evidence.length
+            && issueList.some(issue => issue.code === 'MISSING_REQUIRED_EVIDENCE')" />
           <details v-if="document.quality.rules.length" class="check-rules">
             <summary>查看检查结果</summary>
             <ul class="quality-list"><li v-for="rule in document.quality.rules" :key="rule.rule_id">

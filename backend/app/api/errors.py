@@ -10,6 +10,10 @@ from ..contracts import models as m
 from ..contracts.services import ServiceError
 
 ERROR_STATUS: dict[str, int] = {
+    "KB_CONFLICT": 409,
+    "UNTRUSTED_SOURCE": 422,
+    "UNSAFE_URL": 422,
+    "FETCH_FAILED": 502,
     "VALIDATION_ERROR": 422,
     "INVALID_FILENAME": 422,
     "INVALID_REQUEST": 422,

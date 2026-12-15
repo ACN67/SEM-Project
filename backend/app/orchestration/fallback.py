@@ -6,6 +6,7 @@ via `model_id` and must never be presented as real model acceptance.
 from __future__ import annotations
 
 import json
+from uuid import uuid4
 
 from ..contracts import models as m
 from ..contracts.services import ServiceError
@@ -90,12 +91,18 @@ def demo_knowledge():
 
 
 class DemoKnowledge:
-    """Fixture knowledge with an explicit upload refusal for demo mode."""
+    """Fixture retrieval with optional in-memory upload registration."""
 
-    def __init__(self, fixture) -> None:
+    def __init__(self, fixture, store=None) -> None:
         self._fixture = fixture
+        self._store = store
 
     def ingest_document(self, file, metadata: m.Metadata) -> m.IngestAccepted:
+        if self._store is not None:
+            doc, version = uuid4().hex, uuid4().hex
+            ids = dict(document_id=doc, document_version_id=version, ingest_status="READY")
+            self._store.seed_document(m.DocumentRecord(**metadata.model_dump(), **ids, error=None), file.name)
+            return m.IngestAccepted(**ids, status_url=f"/api/v1/documents/{doc}/versions/{version}")
         raise ServiceError(m.ErrorInfo(
             code="DOCUMENT_STORE_UNAVAILABLE",
             message="演示模式未连接数据库，不支持上传；请配置 DATABASE_URL 后使用完整知识库。",

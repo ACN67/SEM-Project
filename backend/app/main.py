@@ -55,6 +55,7 @@ def _build_services(settings: Settings) -> AppServices:
 
         connect = connect_from_url(settings.database_url)
         store = MySqlStore(connect)
+        store.seed_trusted_sources()
         def knowledge_connect():
             import pymysql
             connection=connect()
@@ -65,11 +66,10 @@ def _build_services(settings: Settings) -> AppServices:
         )
 
         def ingest_runner(version: str):
-            # Administrator-configured labels for this import batch. Change
-            # the configuration before importing a different industry/region.
+            # Explicit empty tag arrays also override the batch defaults.
             import json
             import os
-            labels=json.loads(os.getenv('INGEST_LABELS_JSON','{}'))
+            labels=store.get_document_labels(version) or json.loads(os.getenv('INGEST_LABELS_JSON','{}'))
             return knowledge.pipeline.process(version, labels=labels)
 
     else:
@@ -78,7 +78,7 @@ def _build_services(settings: Settings) -> AppServices:
 
         fixture = W5FixtureKnowledge()
         seed_demo_documents(store, fixture)
-        knowledge = DemoKnowledge(fixture)
+        knowledge = DemoKnowledge(fixture, store)
     catalog = TemplateCatalog()
     generation = (
         GenerationService(ChatCompletionsClient(
@@ -104,7 +104,15 @@ def _build_services(settings: Settings) -> AppServices:
         per_call_reserve_cny=settings.per_call_reserve_cny,
         ingest_runner=ingest_runner,
     )
+    from .knowledge.admin_service import AdminKnowledgeService
+    completer = None
+    if settings.model_configured:
+        completer = ChatCompletionsClient(
+            settings.model_base_url, settings.model_name, settings.model_api_key,
+            timeout=min(5, settings.model_timeout_seconds),
+        ).complete
     return AppServices(
+        admin_knowledge=AdminKnowledgeService(store, knowledge, llm_completer=completer),
         store=store, catalog=catalog, knowledge=knowledge,
         orchestration=orchestration, settings=settings,
     )

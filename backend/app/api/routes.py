@@ -8,9 +8,15 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import APIRouter, Body, Form, Header, Query, Request, Response, UploadFile
+from fastapi.concurrency import run_in_threadpool
+from fastapi import APIRouter, Depends, Body, Form, Header, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse
+from starlette.datastructures import UploadFile as StarletteUploadFile
 
+from ..knowledge import admin_models as dto
+from ..knowledge.admin_service import AdminKnowledgeService
+from ..knowledge.admin_fetch import too_large
+from ..knowledge.storage import MAX_SIZE, ingest_error
 from ..contracts import models as m
 from ..contracts.services import ServiceError
 
@@ -21,12 +27,13 @@ SESSION_TTL = timedelta(hours=8)
 class AppServices:
     """Wiring shared by all routes; built in backend.app.main.create_app."""
 
-    def __init__(self, *, store, catalog, knowledge, orchestration, settings):
+    def __init__(self, *, store, catalog, knowledge, orchestration, settings, admin_knowledge=None):
         self.store = store
         self.catalog = catalog
         self.knowledge = knowledge
         self.orchestration = orchestration
         self.settings = settings
+        self.admin_knowledge = admin_knowledge or AdminKnowledgeService(store, knowledge)
 
     def now(self) -> datetime:
         return self.orchestration.clock()
@@ -123,11 +130,13 @@ def upload_document(
     request: Request,
     file: UploadFile,
     metadata: Annotated[str, Form()],
+    labels: Annotated[str | None, Form()] = None,
 ):
     _require_admin(request)
     services = _services(request)
-    record = m.Metadata.model_validate_json(metadata)
     _check_origin(request)
+    record = m.Metadata.model_validate_json(metadata)
+    parsed_labels = dto.Labels.model_validate_json(labels) if labels is not None else None
     from ..knowledge.storage import filename_key
     filename_key(file.filename or '')
     with tempfile.TemporaryDirectory() as temporary:
@@ -139,7 +148,10 @@ def upload_document(
                 if size>50*1024*1024:
                     raise ServiceError(m.ErrorInfo(code='FILE_TOO_LARGE',message='文件超过 50 MiB。',retryable=False,details={}))
                 staging.write(chunk)
-        return services.knowledge.ingest_document(path,record)
+        accepted = services.knowledge.ingest_document(path,record)
+        if parsed_labels is not None:
+            services.store.set_document_labels(accepted.document_version_id, parsed_labels.model_dump())
+        return accepted
 
 
 @documents_router.get("/documents", response_model=m.Page[m.DocumentRecord])
@@ -349,3 +361,121 @@ def get_export(request: Request, export_id: str):
 def download_export(request: Request, export_id: str):
     path, media, filename = _services(request).orchestration.export_file(export_id)
     return FileResponse(path, media_type=media, filename=filename)
+
+
+@admin_router.get("/admin/session")
+def admin_session(request: Request):
+    session = request.cookies.get(COOKIE_NAME)
+    services = _services(request)
+    return {
+        "authenticated": bool(
+            session and services.store.admin_session_valid(session, services.now())
+        )
+    }
+
+
+kb_router = APIRouter(
+    prefix="/admin/knowledge",
+    dependencies=[Depends(_require_admin), Depends(_check_origin)],
+)
+
+
+@kb_router.get("/documents")
+def admin_documents(
+    request: Request, page: int = Query(1, ge=1), limit: int = Query(20, ge=1, le=100)
+):
+    total, items = _services(request).store.list_documents_with_labels(page, limit)
+    return dict(total=total, items=items, page=page, limit=limit)
+
+
+@kb_router.patch("/documents/{document_version_id}/labels")
+def update_labels(request: Request, document_version_id: str, labels: dto.Labels):
+    return _services(request).store.set_document_labels(
+        document_version_id, labels.model_dump()
+    )
+
+
+@kb_router.post("/prefill")
+async def prefill(request: Request):
+    content = None
+    if request.headers.get("content-type", "").startswith("multipart/form-data"):
+        async with request.form() as form:
+            file = form.get("file")
+            if not isinstance(file, StarletteUploadFile):
+                raise ingest_error("INVALID_REQUEST", "请选择预填文件。")
+            content = await file.read(MAX_SIZE + 1)
+            if len(content) > MAX_SIZE:
+                raise too_large()
+            fields = dto.Prefill(
+                filename=file.filename,
+                url=form.get("url"),
+                text_hint=form.get("text_hint"),
+            )
+    else:
+        fields = dto.Prefill.model_validate_json(await request.body())
+    return await run_in_threadpool(
+        _services(request).admin_knowledge.prefill_metadata,
+        content_bytes=content,
+        **fields.model_dump(),
+    )
+
+
+@kb_router.post("/capture-url", status_code=202)
+def capture_url(request: Request, body: dto.Capture):
+    return _services(request).admin_knowledge.capture_url(**body.model_dump())
+
+
+@kb_router.get("/sources")
+def trusted_sources(request: Request):
+    items = _services(request).store.list_trusted_sources()
+    return dict(items=items, total=len(items))
+
+
+@kb_router.post("/sources", status_code=201)
+def add_source(request: Request, body: dto.Source):
+    return _services(request).store.upsert_trusted_source(body.model_dump())
+
+
+@kb_router.patch("/sources/{source_id}")
+def edit_source(request: Request, source_id: str, body: dto.SourcePatch):
+    return _services(request).store.update_trusted_source(
+        source_id, body.model_dump(exclude_unset=True)
+    )
+
+
+@kb_router.get("/candidates")
+def candidates(
+    request: Request,
+    status: dto.Status | None = None,
+    page: int = Query(1, ge=1),
+    limit: int = Query(20, ge=1, le=100),
+):
+    total, items = _services(request).store.list_candidates(status, page, limit)
+    return dict(total=total, items=items, page=page, limit=limit)
+
+
+@kb_router.post("/candidates", status_code=201)
+def submit_candidate(request: Request, body: dto.Candidate):
+    return _services(request).admin_knowledge.enqueue(body)
+
+
+@kb_router.post("/patrol")
+def patrol(request: Request, body: dto.Patrol = Body(default_factory=dto.Patrol)):
+    return _services(request).admin_knowledge.run_patrol(**body.model_dump())
+
+
+@kb_router.post("/candidates/{candidate_id}/approve")
+def approve(
+    request: Request,
+    candidate_id: str,
+    body: dto.Approval = Body(default_factory=dto.Approval),
+):
+    return _services(request).admin_knowledge.approve_candidate(candidate_id, body)
+
+
+@kb_router.post("/candidates/{candidate_id}/reject")
+def reject(request: Request, candidate_id: str):
+    return _services(request).admin_knowledge.reject_candidate(candidate_id)
+
+
+admin_router.include_router(kb_router)

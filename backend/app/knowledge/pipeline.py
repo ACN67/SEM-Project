@@ -34,9 +34,11 @@ class IngestPipeline:
                 if row[0] == "PROCESSING" or (row[0] == "READY" and not rebuild):
                     connection.rollback()
                     return False
+                cursor.execute("SELECT payload FROM knowledge_labels WHERE document_version_id=%s", (version,))
+                stored = cursor.fetchone()
+                if labels is None and not rebuild and stored:
+                    labels = {k:v for k,v in json.loads(stored[0]).items() if not k.startswith("_")}
                 if rebuild:
-                    cursor.execute("SELECT payload FROM knowledge_labels WHERE document_version_id=%s", (version,))
-                    stored = cursor.fetchone()
                     if stored is None:
                         connection.rollback()
                         raise ServiceError(m.ErrorInfo(code="DOCUMENT_PROCESSING_FAILED",
@@ -67,6 +69,14 @@ class IngestPipeline:
             with closing(self.connect()) as connection:
                 connection.begin()
                 with connection.cursor() as cursor:
+                    # Use the same lock order as label edits. An upload or PATCH
+                    # may have stored labels while parsing was in progress.
+                    cursor.execute("SELECT document_id FROM document_versions WHERE document_version_id=%s FOR UPDATE", (version,))
+                    cursor.fetchone()
+                    cursor.execute("SELECT payload FROM knowledge_labels WHERE document_version_id=%s FOR UPDATE", (version,))
+                    current = cursor.fetchone()
+                    if current and current != stored:
+                        labels = {**(labels or {}), **json.loads(current[0])}
                     cursor.execute("INSERT INTO knowledge_labels VALUES (%s,%s) ON DUPLICATE KEY UPDATE payload=VALUES(payload)",
                         (version,json.dumps({**(labels or {}), "_index_fingerprint":self.index.fingerprint},ensure_ascii=False)))
                     cursor.execute("UPDATE document_versions SET ingest_status='READY',error_json=NULL WHERE document_version_id=%s AND ingest_status='PROCESSING'",(version,))

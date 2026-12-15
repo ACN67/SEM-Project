@@ -10,10 +10,13 @@ from __future__ import annotations
 import logging
 import time
 from collections.abc import Callable, Iterable
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from graphlib import TopologicalSorter
 from pathlib import Path
+from threading import RLock
 
 from ..contracts import models as m
 from ..contracts.services import ServiceError
@@ -138,6 +141,13 @@ def _edit_errors(blocks: Iterable[m.Block], issues: list[m.Issue]) -> list[dict]
     return errors
 
 
+@dataclass
+class _ChapterResult:
+    content: m.Chapter
+    context: m.ChapterInput
+    assets: dict[str, bytes]
+
+
 class OrchestrationService:
     """Implements the Orchestration protocol plus the worker-side operations."""
 
@@ -153,12 +163,17 @@ class OrchestrationService:
         runtime_root: Path,
         model_id: str = "unconfigured",
         top_k: int = 10,
+        max_parallel_chapters: int = 2,
         budget_cny: Decimal = Decimal("100.00"),
         per_call_reserve_cny: Decimal = Decimal("0.10"),
         ingest_runner: Callable[[str], object] | None = None,
         clock: Callable[[], datetime] | None = None,
         sleeper: Callable[[float], None] = time.sleep,
     ) -> None:
+        if type(max_parallel_chapters) is not int or not 1 <= max_parallel_chapters <= 3:
+            raise ValueError("max_parallel_chapters must be an integer from 1 to 3")
+        self.max_parallel_chapters = max_parallel_chapters
+        self._lock = RLock()
         self.store = store
         self.templates = templates
         self.knowledge = knowledge
@@ -259,7 +274,7 @@ class OrchestrationService:
             facts_version=frozen_run.facts_version, facts=frozen_run.facts,
             task=task, predecessors=predecessors, evidences=evidences,
             metrics=metrics, gaps=calculation.gaps,
-        )
+        ).model_copy(deep=True)
 
     def _retrieve_union(
         self,
@@ -295,12 +310,15 @@ class OrchestrationService:
         source_version_ids: list[str],
     ) -> tuple[list[m.Evidence], list[m.Metric]]:
         """Merge retrieved items with everything referenced inside the package."""
-        pack = self._packs.setdefault(run_id, {"evidences": {}, "metrics": {}})
+        # Stage retrieval results locally until finish_attempt accepts the chapter.
+        with self._lock:
+            previous = self._packs.get(run_id, {"evidences": {}, "metrics": {}})
+            pack = {kind: items.copy() for kind, items in previous.items()}
         for evidence in evidences:
             pack["evidences"][evidence.evidence_id] = evidence
         for metric in metrics:
             pack["metrics"][metric.metric_id] = metric
-        self._resolve_metric_sources(run_id, metrics, source_version_ids)
+        self._resolve_metric_sources(pack, metrics, source_version_ids)
         wanted_evidence = {item.evidence_id for item in evidences}
         wanted_metric = {item.metric_id for item in metrics}
         for metric in metrics:
@@ -323,10 +341,9 @@ class OrchestrationService:
         return merged_evidence, merged_metric
 
     def _resolve_metric_sources(
-        self, run_id: str, metrics: list[m.Metric], source_version_ids: list[str]
+        self, pack: dict, metrics: list[m.Metric], source_version_ids: list[str]
     ) -> None:
         """Fetch evidence objects that metrics reference but retrieval missed."""
-        pack = self._packs.setdefault(run_id, {"evidences": {}, "metrics": {}})
         referenced = {
             evidence_id
             for metric in metrics
@@ -352,30 +369,15 @@ class OrchestrationService:
                 evidence_ids=sorted(still_missing),
             )
 
-    def _persist_pack(self, job: JobRecord) -> None:
-        pack = self._packs.get(job.run_id)
-        if pack is None:
-            return
-        context = {
-            "evidences": {
-                key: item.model_dump(mode="json", by_alias=True)
-                for key, item in pack["evidences"].items()
-            },
-            "metrics": {
-                key: item.model_dump(mode="json", by_alias=True)
-                for key, item in pack["metrics"].items()
-            },
-        }
-        self.store.update_job(job.job_id, context=context, now=self.clock())
-
     def _load_pack(self, job: JobRecord) -> dict:
-        pack = self._packs.setdefault(job.run_id, {"evidences": {}, "metrics": {}})
-        if job.context and not pack["evidences"] and not pack["metrics"]:
-            for key, payload in job.context.get("evidences", {}).items():
-                pack["evidences"][key] = m.Evidence.model_validate(payload)
-            for key, payload in job.context.get("metrics", {}).items():
-                pack["metrics"][key] = m.Metric.model_validate(payload)
-        return pack
+        with self._lock:
+            pack = self._packs.setdefault(job.run_id, {"evidences": {}, "metrics": {}})
+            if job.context and not pack["evidences"] and not pack["metrics"]:
+                for key, payload in job.context.get("evidences", {}).items():
+                    pack["evidences"][key] = m.Evidence.model_validate(payload)
+                for key, payload in job.context.get("metrics", {}).items():
+                    pack["metrics"][key] = m.Metric.model_validate(payload)
+            return pack
 
     # ------------------------------------------------------------------
     # Worker pass
@@ -455,10 +457,32 @@ class OrchestrationService:
             if not ready:
                 break
             ready.sort(key=lambda record: tasks[record.chapter_id].order)
-            for record in ready:
-                if self.store.get_job(job_id).status != "RUNNING":
-                    return
-                frozen = self._run_chapter(job_id, frozen, tasks, record.chapter_id, failed)
+            batch = [tasks[record.chapter_id] for record in ready[:self.max_parallel_chapters]]
+            if len(batch) == 1:
+                results = [self._run_chapter(job_id, frozen, batch[0])]
+            else:
+                with ThreadPoolExecutor(max_workers=len(batch)) as pool:
+                    futures = [pool.submit(self._run_chapter, job_id, frozen, task) for task in batch]
+                    results = [future.result() for future in futures]
+
+            # Commit in outline order, independently of worker completion order.
+            lost_attempt = False
+            for task, (attempt_id, result) in zip(batch, results):
+                with self._lock:
+                    if isinstance(result, _ChapterResult):
+                        updated = self._commit_chapter(job_id, frozen, attempt_id, result)
+                        if updated is not None:
+                            frozen = updated
+                            continue
+                    elif result is not None and self.store.finish_attempt(
+                        job_id, task.chapter_id, attempt_id, error=result,
+                    ):
+                        failed[task.chapter_id] = result
+                        self._skip_dependents(job_id, tasks, task.chapter_id, result)
+                        continue
+                    lost_attempt = True
+            if lost_attempt:
+                return
         self._finalize_job(job_id, frozen, tasks, failed)
 
     def _outline(self, frozen: m.FrozenRun) -> m.Outline:
@@ -514,7 +538,7 @@ class OrchestrationService:
                     status="WAITING_DEPENDENCY", error=None,
                 )
         self.store.update_job(
-            claimed.job_id, status="RUNNING", stage="GENERATING", error=None,
+            claimed.job_id, stage="GENERATING", error=None,
             now=self.clock(),
         )
         self.store.heartbeat_job(claimed.job_id, self.clock())
@@ -523,11 +547,9 @@ class OrchestrationService:
         self,
         job_id: str,
         frozen: m.FrozenRun,
-        tasks: dict[str, m.Task],
-        chapter_id: str,
-        failed: dict[str, m.ErrorInfo],
-    ) -> m.FrozenRun:
-        task = tasks[chapter_id]
+        task: m.Task,
+    ) -> tuple[str, _ChapterResult | m.ErrorInfo | None]:
+        chapter_id = task.chapter_id
         attempt_id = new_id()
         self.store.update_chapter(
             job_id, chapter_id, status="RUNNING", attempt_id=attempt_id,
@@ -540,59 +562,54 @@ class OrchestrationService:
             current = self.store.get_job(job_id)
             chapter = next(c for c in current.chapters if c.chapter_id == chapter_id)
             if current.status != 'RUNNING' or chapter.status != 'RUNNING' or chapter.attempt_id != attempt_id:
-                return frozen
+                return attempt_id, None
             attempt += 1
             try:
-                content = self._generate_and_check(job_id, frozen, task)
+                return attempt_id, self._generate_and_check(job_id, frozen, task)
             except ServiceError as exc:
                 error = exc.error
                 if not error.retryable or attempt >= MAX_ATTEMPTS:
-                    self._chapter_failed(job_id, tasks, chapter_id, failed, error, attempt_id)
-                    return frozen
+                    return attempt_id, error
                 if error.code in FORMAT_CODES:
                     if format_retries >= FORMAT_EXTRA:
-                        self._chapter_failed(job_id, tasks, chapter_id, failed, error, attempt_id)
-                        return frozen
+                        return attempt_id, error
                     format_retries += 1
                 else:
                     if transient >= TRANSIENT_EXTRA:
-                        self._chapter_failed(job_id, tasks, chapter_id, failed, error, attempt_id)
-                        return frozen
+                        return attempt_id, error
                     transient += 1
-                self.store.update_chapter(job_id, chapter_id, retries=attempt)
+                self.store.update_chapter(
+                    job_id, chapter_id, retries=attempt, expected_attempt_id=attempt_id,
+                )
                 self.sleeper(min(2.0 ** attempt, 5.0))
                 continue
             except Exception as exc:  # infrastructure bug: fail fast, keep the rest
                 logger.exception("chapter %s crashed", chapter_id)
-                self._chapter_failed(
-                    job_id, tasks, chapter_id, failed,
-                    m.ErrorInfo(code="ORCHESTRATION_ERROR", message=str(exc),
-                                retryable=False, details={}), attempt_id,
+                return attempt_id, m.ErrorInfo(
+                    code="ORCHESTRATION_ERROR", message=str(exc), retryable=False, details={},
                 )
-                return frozen
-            facts = [*frozen.facts, *_verified_facts([content], set())]
-            updated = frozen.model_copy(update={
-                "facts": facts, "facts_version": _facts_version(frozen, facts),
-            })
-            pack=self._packs.get(frozen.run_id,{'evidences':{},'metrics':{}})
-            context={kind:{key:item.model_dump(mode='json',by_alias=True) for key,item in values.items()} for kind,values in pack.items()}
-            if self.store.finish_attempt(job_id,chapter_id,attempt_id,content=content,frozen=updated,context=context):
-                return updated
-            return frozen
 
-    def _chapter_failed(
-        self,
-        job_id: str,
-        tasks: dict[str, m.Task],
-        chapter_id: str,
-        failed: dict[str, m.ErrorInfo],
-        error: m.ErrorInfo,
-        attempt_id: str,
-    ) -> None:
-        if not self.store.finish_attempt(job_id,chapter_id,attempt_id,error=error):
-            return
-        failed[chapter_id] = error
-        self._skip_dependents(job_id, tasks, chapter_id, error)
+    def _commit_chapter(
+        self, job_id: str, frozen: m.FrozenRun, attempt_id: str, result: _ChapterResult,
+    ) -> m.FrozenRun | None:
+        content = result.content
+        facts = [*frozen.facts, *_verified_facts([content], set())]
+        updated = frozen.model_copy(update={
+            "facts": facts, "facts_version": _facts_version(frozen, facts),
+        })
+        pack = {kind: items.copy() for kind, items in self._packs[frozen.run_id].items()}
+        pack["evidences"].update((item.evidence_id, item) for item in result.context.evidences)
+        pack["metrics"].update((item.metric_id, item) for item in result.context.metrics)
+        context = {
+            kind: {key: item.model_dump(mode="json", by_alias=True) for key, item in items.items()}
+            for kind, items in pack.items()
+        }
+        if self.store.finish_attempt(job_id, content.chapter_id, attempt_id, content=content,
+                                     frozen=updated, context=context):
+            self._packs[frozen.run_id] = pack
+            self._assets.setdefault(frozen.run_id, {}).update(result.assets)
+            return updated
+        return None
 
     def _skip_dependents(
         self,
@@ -629,10 +646,11 @@ class OrchestrationService:
 
     def _generate_and_check(
         self, job_id: str, frozen: m.FrozenRun, task: m.Task
-    ) -> m.Chapter:
+    ) -> _ChapterResult:
         job = self.store.get_job(job_id)
         assert job is not None
-        self._reserve_budget(job_id, task.chapter_id)
+        with self._lock:
+            self._reserve_budget(job_id, task.chapter_id)
         chapters = {record.chapter_id: record for record in job.chapters}
         predecessors = [
             summarize_chapter(chapters[dep].content)
@@ -662,32 +680,8 @@ class OrchestrationService:
             raise _error(
                 "QUALITY_BLOCK", "图表数据存在 BLOCK 问题。", issues=blocking,
             )
-        self._render_assets(frozen.run_id, charts.charts)
-        return chapter
-
-    def _render_assets(self, run_id: str, charts: list[m.Chart]) -> None:
-        assets = self._assets.setdefault(run_id, {})
-        for chart in charts:
-            if chart.asset_id not in assets:
-                assets[chart.asset_id] = render_chart_png(chart)
-
-    def _absorb_facts(
-        self, job_id: str, frozen: m.FrozenRun, chapter: m.Chapter
-    ) -> m.FrozenRun:
-        verified = [
-            fact for fact in chapter.fact_candidates
-            if fact.evidence_ids or fact.metric_ids
-        ]
-        if verified:
-            frozen = frozen.model_copy(update={
-                "facts": [*frozen.facts, *verified],
-                "facts_version": f"f{len(frozen.facts) + len(verified)}",
-            })
-            self.store.update_job(job_id, frozen=frozen, now=self.clock())
-        job = self.store.get_job(job_id)
-        assert job is not None
-        self._persist_pack(job)
-        return frozen
+        assets = {chart.asset_id: render_chart_png(chart) for chart in charts.charts}
+        return _ChapterResult(chapter, context, assets)
 
     # ------------------------------------------------------------------
     # Version snapshot
@@ -868,7 +862,8 @@ class OrchestrationService:
 
     def _write_assets(self, document: m.ReportDocument) -> None:
         """Persist chart PNGs under the frozen version so exports can resolve them."""
-        assets = self._assets.get(document.run_id, {})
+        with self._lock:
+            assets = self._assets.get(document.run_id, {}).copy()
         directory = self.runtime_root / "assets" / document.version_id
         directory.mkdir(parents=True, exist_ok=True)
         for chart in document.charts:

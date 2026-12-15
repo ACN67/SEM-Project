@@ -31,8 +31,11 @@ class Settings:
     top_k: int
     libreoffice_bin: Path | None = None
     pdf_convert_timeout_seconds: float = 90.0
+    chapter_concurrency: int = 2
 
     def __post_init__(self):
+        if type(self.chapter_concurrency) is not int or not 1 <= self.chapter_concurrency <= 3:
+            raise ValueError("CHAPTER_CONCURRENCY must be an integer from 1 to 3")
         if not math.isfinite(self.pdf_convert_timeout_seconds) or self.pdf_convert_timeout_seconds <= 0:
             raise ValueError("PDF_CONVERT_TIMEOUT_SECONDS must be positive and finite")
         if not self.budget_cny.is_finite() or self.budget_cny<0:
@@ -54,6 +57,7 @@ class Settings:
             admin_credential=(source.get("ADMIN_CREDENTIAL") or "").strip() or None,
             budget_cny=_decimal(source.get("BUDGET_CNY"), Decimal("100.00")),
             per_call_reserve_cny=_decimal(source.get("PER_CALL_RESERVE_CNY"), Decimal("0.10")),
+            chapter_concurrency=int(source.get("CHAPTER_CONCURRENCY", "2")),
             top_k=int(source.get("RETRIEVAL_TOP_K") or "10"),
             libreoffice_bin=Path(libreoffice_bin) if libreoffice_bin else None,
             pdf_convert_timeout_seconds=float(source.get("PDF_CONVERT_TIMEOUT_SECONDS", "90.0")),

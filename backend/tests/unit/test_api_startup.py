@@ -18,6 +18,18 @@ class StartupTests(unittest.TestCase):
                 with self.subTest(key=key,value=value),self.assertRaises(ValueError):Settings.from_env({key:value})
         self.assertEqual(Settings.from_env({'BUDGET_CNY':'0','PER_CALL_RESERVE_CNY':'0.01'}).budget_cny,0)
 
+    def test_chapter_concurrency_configuration(self):
+        self.assertEqual(Settings.from_env({}).chapter_concurrency, 2)
+        with TemporaryDirectory() as root:
+            for value in (1, 2, 3):
+                with self.subTest(value=value):
+                    settings = Settings.from_env({"CHAPTER_CONCURRENCY": str(value), "RUNTIME_DIR": root})
+                    self.assertEqual(settings.chapter_concurrency, value)
+                    self.assertEqual(_build_services(settings).orchestration.max_parallel_chapters, value)
+        for value in ("0", "4", "-1", "abc", "1.5"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                Settings.from_env({"CHAPTER_CONCURRENCY": value})
+
     def test_pdf_configuration(self):
         self.assertIsNone(Settings.from_env({"LIBREOFFICE_BIN": " "}).libreoffice_bin)
         self.assertEqual(Settings.from_env({}).pdf_convert_timeout_seconds, 90.0)

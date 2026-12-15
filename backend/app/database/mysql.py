@@ -352,7 +352,8 @@ class MySqlStore:
         return self.get_job(job_id)
 
     def update_chapter(self, job_id: str, chapter_id: str, *, status=None,
-                       attempt_id=None, retries=None, content=None, error=UNSET) -> None:
+                       attempt_id=None, retries=None, content=None, error=UNSET,
+                       expected_attempt_id=None) -> None:
         assignments = []
         params: list[object] = []
         if status is not None:
@@ -372,11 +373,16 @@ class MySqlStore:
             params.append(_dump(error))
         if not assignments:
             return
-        params.extend([job_id, chapter_id,job_id])
+        params.extend([job_id, chapter_id, job_id])
+        attempt_guard = ""
+        if expected_attempt_id is not None:
+            attempt_guard = " AND attempt_id=%s AND status='RUNNING'"
+            params.append(expected_attempt_id)
         with self._connect() as connection, connection.cursor() as cursor:
             cursor.execute(
                 f"UPDATE chapter_runs SET {', '.join(assignments)}"
-                " WHERE job_id=%s AND chapter_id=%s AND job_id IN (SELECT job_id FROM jobs WHERE job_id=%s AND status IN ('QUEUED','RUNNING'))",
+                " WHERE job_id=%s AND chapter_id=%s AND job_id IN (SELECT job_id FROM jobs WHERE job_id=%s AND status IN ('QUEUED','RUNNING'))"
+                + attempt_guard,
                 params,
             )
 
@@ -780,7 +786,7 @@ class MySqlStore:
             c.begin()
             try:
                 with c.cursor() as q:
-                    q.execute("INSERT IGNORE INTO project_budget VALUES (1,0)")
+                    q.execute("INSERT INTO project_budget VALUES (1,0) ON DUPLICATE KEY UPDATE id=1")
                     q.execute("SELECT reserved FROM project_budget WHERE id=1 FOR UPDATE")
                     value=Decimal(q.fetchone()['reserved'])+amount
                     if value>limit:

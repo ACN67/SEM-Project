@@ -172,6 +172,7 @@ class Store(Protocol):
         *,
         status: str | None = None,
         attempt_id: str | None = None,
+        expected_attempt_id: str | None = None,
         retries: int | None = None,
         content: m.Chapter | None = None,
         error: m.ErrorInfo | None = None,
@@ -457,13 +458,18 @@ class MemoryStore:
             )
 
     def update_chapter(self, job_id: str, chapter_id: str, *, status=None,
-                       attempt_id=None, retries=None, content=None, error=UNSET) -> None:
+                       attempt_id=None, retries=None, content=None, error=UNSET,
+                       expected_attempt_id=None) -> None:
         with self._lock:
             job = self._jobs[job_id]
             if job.status not in ("QUEUED","RUNNING"):
                 return
             for chapter in job.chapters:
                 if chapter.chapter_id == chapter_id:
+                    if expected_attempt_id is not None and (
+                        chapter.attempt_id != expected_attempt_id or chapter.status != "RUNNING"
+                    ):
+                        return
                     if status is not None:
                         chapter.status = status
                     if attempt_id is not None:

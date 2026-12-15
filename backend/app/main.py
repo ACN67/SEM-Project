@@ -95,6 +95,7 @@ def _build_services(settings: Settings) -> AppServices:
         store, catalog, knowledge, generation, QualityService(),
         ExportService(runtime_root, asset_resolver=asset_resolver, converter=resolve_pdf_converter(settings)),
         runtime_root=runtime_root, model_id=model_id, top_k=settings.top_k,
+        max_parallel_chapters=settings.chapter_concurrency,
         budget_cny=settings.budget_cny,
         per_call_reserve_cny=settings.per_call_reserve_cny,
         ingest_runner=ingest_runner,

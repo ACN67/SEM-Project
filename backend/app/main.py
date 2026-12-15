@@ -26,6 +26,7 @@ from .api.routes import (
 )
 from .config import Settings
 from .database.store import MemoryStore
+from .export.pdf import resolve_pdf_converter
 from .export.service import ExportService
 from .generation import ChatCompletionsClient, GenerationService
 from .quality import QualityService
@@ -92,7 +93,7 @@ def _build_services(settings: Settings) -> AppServices:
 
     orchestration = OrchestrationService(
         store, catalog, knowledge, generation, QualityService(),
-        ExportService(runtime_root, asset_resolver=asset_resolver),
+        ExportService(runtime_root, asset_resolver=asset_resolver, converter=resolve_pdf_converter(settings)),
         runtime_root=runtime_root, model_id=model_id, top_k=settings.top_k,
         budget_cny=settings.budget_cny,
         per_call_reserve_cny=settings.per_call_reserve_cny,

@@ -2,14 +2,18 @@
 from __future__ import annotations
 
 from decimal import Decimal
+from io import BytesIO
 import tempfile
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 from fastapi.testclient import TestClient
+from pypdf import PdfReader, PdfWriter
 
 from backend.app.api.routes import AppServices
 from backend.app.config import Settings
+from backend.app.export.pdf import PdfConverter
 from backend.app.main import create_app
 from backend.tests.unit.orchestration_helpers import build_stack, fixture_request
 
@@ -224,6 +228,75 @@ class ReportLifecycleTests(ApiTestBase):
         self.assertEqual(retry.status_code, 409)
         missing = self.client.post("/api/v1/jobs/job_none/cancel")
         self.assertEqual(missing.status_code, 404)
+
+
+class ExportRouteTests(unittest.TestCase):
+    def poll(self, url, terminal):
+        for _ in range(40):
+            self.orchestration.run_cycle()
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 200, response.text)
+            body = response.json()
+            if body["status"] in terminal:
+                return body
+        self.fail(f"{url} did not finish")
+
+    def export(self, version_url, fmt):
+        response = self.client.post(
+            f"{version_url}/exports", json={"format": fmt}, headers={"Idempotency-Key": fmt},
+        )
+        self.assertEqual(response.status_code, 202, response.text)
+        return self.poll(f"/api/v1/exports/{response.json()['export_id']}", {"READY", "FAILED"})
+
+    def check_exports(self, settings, pdf_available):
+        app = create_app(settings, start_worker=False)
+        self.orchestration = app.state.services.orchestration
+        with TestClient(app) as self.client:
+            response = self.client.post("/api/v1/reports", json=fixture_request("R01"),
+                                        headers={"Idempotency-Key": "report"})
+            self.assertEqual(response.status_code, 202, response.text)
+            created = response.json()
+            job = self.poll(created["status_url"], {"COMPLETED", "COMPLETED_WITH_WARNINGS", "FAILED"})
+            self.assertEqual(job["status"], "COMPLETED", job.get("error"))
+            version = job["result_version_id"]
+            url = f"/api/v1/reports/{created['report_id']}/versions/{version}"
+            snapshot = self.client.get(url).json()
+            self.assertEqual(snapshot["version_id"], version)
+            docx = self.export(url, "docx")
+            self.assertEqual((docx["version_id"], docx["status"]), (version, "READY"))
+            word = self.client.get(docx["download_url"])
+            self.assertEqual(word.status_code, 200)
+            self.assertIn("wordprocessingml", word.headers["content-type"])
+            pdf = self.export(url, "pdf")
+            self.assertEqual(pdf["version_id"], version)
+            self.assertEqual(self.client.get(url).json(), snapshot)
+            if pdf_available:
+                self.assertEqual(pdf["status"], "READY", pdf["error"])
+                download = self.client.get(pdf["download_url"])
+                self.assertEqual(download.status_code, 200)
+                self.assertEqual(download.headers["content-type"], "application/pdf")
+                self.assertEqual(len(PdfReader(BytesIO(download.content), strict=True).pages), 1)
+            else:
+                self.assertEqual(pdf["status"], "FAILED")
+                self.assertEqual(pdf["error"]["code"], "EXPORT_FAILED")
+                self.assertEqual(pdf["error"]["details"]["reason"], "converter_missing")
+
+    def test_exports_without_converter(self):
+        with tempfile.TemporaryDirectory() as root, patch("backend.app.export.pdf.discover_libreoffice", return_value=None):
+            self.check_exports(Settings.from_env({"RUNTIME_DIR": root}), pdf_available=False)
+
+    def test_exports_with_converter(self):
+        def convert(converter, document, work):
+            self.assertTrue(document.is_file())
+            output = work / document.with_suffix(".pdf").name
+            writer = PdfWriter()
+            writer.add_blank_page(width=612, height=792)
+            writer.write(output)
+            return output
+
+        with tempfile.TemporaryDirectory() as root, patch.object(PdfConverter, "convert", convert):
+            settings = Settings.from_env({"RUNTIME_DIR": root, "LIBREOFFICE_BIN": "test-soffice"})
+            self.check_exports(settings, pdf_available=True)
 
 
 class ChapterEditAndRewriteRoutesTests(ApiTestBase):

@@ -2,6 +2,8 @@
 from pathlib import Path
 import subprocess
 import os
+import shutil
+from ..config import Settings
 from ..contracts import models as m
 from ..contracts.services import ServiceError
 
@@ -45,3 +47,25 @@ class PdfConverter:
         except Exception as exc:
             raise export_error("invalid_output") from exc
         return output
+
+
+def discover_libreoffice() -> Path | None:
+    for name in ("soffice", "libreoffice"):
+        executable = shutil.which(name)
+        if executable:
+            return Path(executable)
+    if os.name == "nt":
+        for key in ("ProgramFiles", "ProgramFiles(x86)"):
+            directory = os.environ.get(key)
+            if directory:
+                candidate = Path(directory) / "LibreOffice/program/soffice.exe"
+                if candidate.is_file():
+                    return candidate
+    return None
+
+
+def resolve_pdf_converter(settings: Settings) -> PdfConverter | None:
+    executable = settings.libreoffice_bin or discover_libreoffice()
+    if executable is None:
+        return None
+    return PdfConverter(executable, timeout=settings.pdf_convert_timeout_seconds)

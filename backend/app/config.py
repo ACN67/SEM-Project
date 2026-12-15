@@ -1,6 +1,7 @@
 """Process configuration from environment variables (see .env.example)."""
 from __future__ import annotations
 
+import math
 import os
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
@@ -28,8 +29,12 @@ class Settings:
     budget_cny: Decimal
     per_call_reserve_cny: Decimal
     top_k: int
+    libreoffice_bin: Path | None = None
+    pdf_convert_timeout_seconds: float = 90.0
 
     def __post_init__(self):
+        if not math.isfinite(self.pdf_convert_timeout_seconds) or self.pdf_convert_timeout_seconds <= 0:
+            raise ValueError("PDF_CONVERT_TIMEOUT_SECONDS must be positive and finite")
         if not self.budget_cny.is_finite() or self.budget_cny<0:
             raise ValueError("budget must be nonnegative and finite")
         if not self.per_call_reserve_cny.is_finite() or self.per_call_reserve_cny<=0:
@@ -39,6 +44,7 @@ class Settings:
     def from_env(cls, env: dict | None = None) -> Settings:
         source = os.environ if env is None else env
         database_url = (source.get("DATABASE_URL") or "").strip() or None
+        libreoffice_bin = (source.get("LIBREOFFICE_BIN") or "").strip()
         return cls(
             database_url=database_url,
             model_base_url=(source.get("MODEL_BASE_URL") or "").strip() or None,
@@ -49,6 +55,8 @@ class Settings:
             budget_cny=_decimal(source.get("BUDGET_CNY"), Decimal("100.00")),
             per_call_reserve_cny=_decimal(source.get("PER_CALL_RESERVE_CNY"), Decimal("0.10")),
             top_k=int(source.get("RETRIEVAL_TOP_K") or "10"),
+            libreoffice_bin=Path(libreoffice_bin) if libreoffice_bin else None,
+            pdf_convert_timeout_seconds=float(source.get("PDF_CONVERT_TIMEOUT_SECONDS", "90.0")),
         )
 
     @property

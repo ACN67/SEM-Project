@@ -396,6 +396,58 @@ class OrchestrationPreviewTests(unittest.TestCase):
         self.assertTrue(summary.title)
 
 
+class QualityBlockRetryTests(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        from pathlib import Path
+
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.stack = build_stack(Path(self.tmp.name))
+
+    def test_retryable_quality_block_retries_once_while_missing_evidence_stops(self):
+        from unittest.mock import patch
+        from backend.app.contracts import models as m
+
+        quality = self.stack.orchestration.quality
+        real_validate = quality.validate_chapter
+        calls = {"count": 0}
+
+        def flaky_metric_mismatch(chapter, evidences, metrics):
+            if chapter.chapter_id == "market":
+                calls["count"] += 1
+                if calls["count"] == 1:
+                    return m.QualitySummary(rules=[], issues=[m.Issue(
+                        issue_id="iss-retry", severity="BLOCK", code="METRIC_VALUE_MISMATCH",
+                        location=m.Location(chapter_id="market"), description="mismatch", related_ids=[],
+                    )])
+            return real_validate(chapter, evidences, metrics)
+
+        with patch.object(quality, "validate_chapter", side_effect=flaky_metric_mismatch):
+            accepted = self.stack.orchestration.schedule_report(fixture_request("R01"), "key-qb-1")
+            detail = run_until_terminal(self.stack.orchestration, accepted.job_id)
+        self.assertEqual(detail.status, "COMPLETED")
+        self.assertEqual(calls["count"], 2)
+        market = next(c for c in detail.chapters if c.chapter_id == "market")
+        self.assertEqual(market.retries, 1)
+
+        missing_calls = {"count": 0}
+
+        def missing_required(chapter, evidences, metrics):
+            if chapter.chapter_id == "market":
+                missing_calls["count"] += 1
+                return m.QualitySummary(rules=[], issues=[m.Issue(
+                    issue_id="iss-miss", severity="BLOCK", code="MISSING_REQUIRED_EVIDENCE",
+                    location=m.Location(chapter_id="market"), description="missing", related_ids=[],
+                )])
+            return real_validate(chapter, evidences, metrics)
+
+        with patch.object(quality, "validate_chapter", side_effect=missing_required):
+            accepted2 = self.stack.orchestration.schedule_report(fixture_request("R01"), "key-qb-2")
+            detail2 = run_until_terminal(self.stack.orchestration, accepted2.job_id)
+        self.assertEqual(detail2.status, "FAILED")
+        self.assertEqual(missing_calls["count"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

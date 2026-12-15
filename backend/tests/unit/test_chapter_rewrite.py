@@ -5,9 +5,11 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from backend.app.contracts import models as m
 from backend.app.contracts.services import ServiceError
+from backend.app.contracts.validation import check_snapshot
 from backend.app.generation import GenerationService
 from backend.app.orchestration import FixedWriter
 from backend.tests.unit.orchestration_helpers import (
@@ -64,7 +66,7 @@ class GeneratedReport(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        self.stack = build_stack(self.root)
+        self.stack = build_stack(self.root, writer=self.writer_class())
         self.orchestration = self.stack.orchestration
         self.store = self.stack.store
         accepted = self.orchestration.schedule_report(fixture_request("R01"), "key-1")
@@ -74,6 +76,8 @@ class GeneratedReport(unittest.TestCase):
         self.v1 = detail.result_version_id
         self.base = self.store.get_version(self.report_id, self.v1)
         self.assertTrue(self.base.exportable)
+
+    writer_class = FixedWriter
 
     @staticmethod
     def chapter(document: m.ReportDocument, chapter_id: str) -> m.Chapter:
@@ -231,6 +235,92 @@ class ChapterEditTests(GeneratedReport):
         derived = self.store.get_version(self.report_id, derived_version)
         self.assertEqual(self.chapter(derived, "market").chart_requests, [])
         self.assertEqual(derived.charts, [])
+
+
+class CitedWriter(FixedWriter):
+    """Give each chapter distinguishable prior conclusions and shared facts."""
+
+    def complete(self, instructions, context):
+        chapter = json.loads(super().complete(instructions, context))
+        paragraph = chapter["blocks"][0]
+        chapter["summary"] = f"{chapter['title']}的初步判断是需求增长。"
+        chapter["fact_candidates"] = [{
+            "text": chapter["summary"],
+            "evidence_ids": paragraph["evidence_ids"], "metric_ids": paragraph["metric_ids"],
+        }]
+        return json.dumps(chapter, ensure_ascii=False)
+
+
+class EditedFactsTests(GeneratedReport):
+    writer_class = CitedWriter
+
+    def check_rewrite_input(self, chapter_id, scope):
+        before = self.base.model_dump_json()
+        old = self.chapter(self.base, "market")
+        self.assertIn(old.fact_candidates[0], self.base.facts)
+        text = "修订后的市场判断是需求趋稳。"
+        paragraph = self.blocks("market", text)[0]
+        edited = self.edit("market", [paragraph])
+        document = self.store.get_version(self.report_id, edited.new_version_id)
+        check_snapshot(document)
+        market = self.chapter(document, "market")
+        fact = m.Fact(text=text, evidence_ids=paragraph["evidence_ids"],
+                      metric_ids=paragraph["metric_ids"])
+        self.assertEqual((market.summary, market.fact_candidates), (text, [fact]))
+        baseline = [
+            candidate for chapter in self.base.chapters
+            if chapter.chapter_id not in edited.stale_chapter_ids
+            for candidate in ([fact] if chapter.chapter_id == "market" else chapter.fact_candidates)
+        ]
+        self.assertEqual(document.facts, baseline)
+        self.assertNotEqual(document.facts_version, self.base.facts_version)
+        generation = self.orchestration.generation
+        with patch.object(generation, "generate_synthesis", wraps=generation.generate_synthesis) as generate:
+            accepted = self.rewrite(chapter_id, scope, "rw", document.version_id)
+            detail = run_until_terminal(self.orchestration, accepted.job_id)
+        self.assertIn(detail.status, ("COMPLETED", "COMPLETED_WITH_WARNINGS"), detail.error)
+        context = generate.call_args_list[0].args[0]
+        self.assertEqual(context.task.chapter_id, "trend")
+        self.assertEqual((context.facts, context.facts_version), (baseline, document.facts_version))
+        predecessor = next(item for item in context.predecessors if item.chapter_id == "market")
+        self.assertEqual(predecessor, m.Summary(chapter_id="market", **fact.model_dump()))
+        for call in generate.call_args_list:
+            context = call.args[0]
+            self.assertNotIn(old.summary, [item.text for item in context.predecessors])
+            self.assertNotIn(old.fact_candidates[0], context.facts)
+        self.assertEqual(self.store.get_version(self.report_id, self.v1).model_dump_json(), before)
+
+    def test_edit_propagates_to_single_chapter_rewrite(self):
+        self.check_rewrite_input("trend", "chapter")
+
+    def test_edit_propagates_to_downstream_rewrite(self):
+        self.check_rewrite_input("market", "dependents")
+
+    def test_replacing_one_fact_updates_its_version_even_at_equal_count(self):
+        edited = self.edit("summary")
+        document = self.store.get_version(self.report_id, edited.new_version_id)
+        self.assertEqual(len(document.facts), len(self.base.facts))
+        self.assertNotEqual(document.facts_version, self.base.facts_version)
+
+    def test_edit_with_only_uncited_text_table_or_chart(self):
+        paragraph, chart = self.blocks("market")
+        uncited = dict(paragraph, evidence_ids=[], metric_ids=[])
+        cell = m.Fact(text="需求趋稳", evidence_ids=paragraph["evidence_ids"], metric_ids=[])
+        table = m.Table(type="table", block_id="tbl", columns=["需求"], rows=[[cell.model_dump()]])
+        base = self.v1
+        for block, excerpt, expected in (
+            (chart, self.chapter(self.base, "market").chart_requests[0].title, []),
+            (uncited, EDITED, []),
+            (table, cell.text, [cell.model_copy(update={"text": "需求：需求趋稳"})]),
+        ):
+            with self.subTest(excerpt=excerpt):
+                base = self.edit("market", [block], base).new_version_id
+                document = self.store.get_version(self.report_id, base)
+                check_snapshot(document)
+                market = self.chapter(document, "market")
+                self.assertIn(excerpt, market.summary)
+                self.assertEqual(market.fact_candidates, expected)
+                self.assertNotIn(self.chapter(self.base, "market").fact_candidates[0], document.facts)
 
 
 class ChapterRewriteTests(GeneratedReport):

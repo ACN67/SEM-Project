@@ -80,12 +80,46 @@ def _reachable(tasks: dict[str, m.Task], start: Iterable[str], *, downstream: bo
     return found
 
 
-def _verified_facts(chapters: Iterable[m.Chapter]) -> list[m.Fact]:
+def _verified_facts(chapters: Iterable[m.Chapter], stale: set[str]) -> list[m.Fact]:
     """Shared facts carried by the given chapters, in chapter order."""
     return [
-        fact for chapter in chapters for fact in chapter.fact_candidates
+        fact for chapter in chapters if chapter.chapter_id not in stale
+        for fact in chapter.fact_candidates
         if fact.evidence_ids or fact.metric_ids
     ]
+
+
+def _facts_version(previous: m.FrozenRun, facts: list[m.Fact]) -> str:
+    if facts == previous.facts:
+        return previous.facts_version
+    return "f-" + request_hash([fact.model_dump(mode="json") for fact in facts])
+
+
+def _summarize_edit(chapter: m.Chapter) -> m.Chapter:
+    """Extract an opening excerpt and cited statements from checked editor blocks."""
+    titles = {request.chart_id: request.title for request in chapter.chart_requests}
+    excerpts: list[str] = []
+    facts: list[m.Fact] = []
+
+    def add_text(text: str, source: m.Fact) -> None:
+        excerpts.append(text)
+        if source.evidence_ids or source.metric_ids:
+            facts.append(m.Fact(text=text, evidence_ids=source.evidence_ids,
+                                metric_ids=source.metric_ids))
+
+    for block in chapter.blocks:
+        if isinstance(block, m.Paragraph):
+            add_text(block.text, block)
+        elif isinstance(block, m.Table):
+            excerpts.append("表格：" + "、".join(block.columns))
+            for row in block.rows:
+                for column, cell in zip(block.columns, row):
+                    add_text(f"{column}：{cell.text}", cell)
+        else:
+            excerpts.append("图表：" + titles.get(block.chart_id, block.chart_id))
+    return chapter.model_copy(update={
+        "summary": " ".join(excerpts)[:500], "fact_candidates": facts,
+    })
 
 
 def _stale_ids(outline: m.Outline, stale: set[str]) -> list[str]:
@@ -536,8 +570,10 @@ class OrchestrationService:
                                 retryable=False, details={}), attempt_id,
                 )
                 return frozen
-            facts=[f for f in content.fact_candidates if f.evidence_ids or f.metric_ids]
-            updated=frozen.model_copy(update={'facts':[*frozen.facts,*facts],'facts_version':f'f{len(frozen.facts)+len(facts)}'})
+            facts = [*frozen.facts, *_verified_facts([content], set())]
+            updated = frozen.model_copy(update={
+                "facts": facts, "facts_version": _facts_version(frozen, facts),
+            })
             pack=self._packs.get(frozen.run_id,{'evidences':{},'metrics':{}})
             context={kind:{key:item.model_dump(mode='json',by_alias=True) for key,item in values.items()} for kind,values in pack.items()}
             if self.store.finish_attempt(job_id,chapter_id,attempt_id,content=content,frozen=updated,context=context):
@@ -791,7 +827,7 @@ class OrchestrationService:
     def _derive_document(
         self, base: m.ReportDocument, chapters: list[m.Chapter],
         evidences: Iterable[m.Evidence], metrics: Iterable[m.Metric], *,
-        run_id: str, facts_version: str, facts: list[m.Fact], model_id: str,
+        run_id: str, model_id: str,
         parent_version_id: str, stale_chapter_ids: list[str], now: datetime,
     ) -> m.ReportDocument:
         """Build a version derived from `base`, then run the whole-report checks."""
@@ -804,8 +840,9 @@ class OrchestrationService:
             )
             charts.extend(result.charts)
             chart_issues.extend(result.issues)
+        facts = _verified_facts(chapters, set(stale_chapter_ids))
         document = base.model_copy(update={
-            "run_id": run_id, "facts_version": facts_version, "facts": facts,
+            "run_id": run_id, "facts_version": _facts_version(base, facts), "facts": facts,
             "model_id": model_id,
             "version_id": new_id(), "parent_version_id": parent_version_id,
             "created_at": now, "stale_chapter_ids": stale_chapter_ids,
@@ -875,14 +912,10 @@ class OrchestrationService:
                 "VALIDATION_ERROR", "章节修改未通过检查，未保存新版本。",
                 errors=[{"path": "/blocks", "message": "章节至少保留一个内容块。"}],
             )
-        # A chart request belongs to its chart_ref block; dropping the block drops the chart.
         kept = {block.block_id for block in edit.blocks if isinstance(block, m.ChartRef)}
         chapter = previous.model_copy(update={
-            "blocks": edit.blocks,
-            "chart_requests": [
-                request for request in previous.chart_requests
-                if request.block_id in kept
-            ],
+            "blocks": edit.blocks, "summary": "", "fact_candidates": [],
+            "chart_requests": [r for r in previous.chart_requests if r.block_id in kept],
         })
         # Edits may only cite evidence and metrics that the base version resolves.
         blocking = [
@@ -891,6 +924,7 @@ class OrchestrationService:
             ).issues if issue.severity == "BLOCK"
         ]
         if not blocking:
+            chapter = _summarize_edit(chapter)
             tasks = {task.chapter_id: task for task in base.outline.chapters}
             stale = set(base.stale_chapter_ids) | _reachable(
                 tasks, [chapter_id], downstream=True,
@@ -902,7 +936,7 @@ class OrchestrationService:
                 base,
                 [chapter if item.chapter_id == chapter_id else item for item in base.chapters],
                 base.evidences, base.metrics,
-                run_id=base.run_id, facts_version=base.facts_version, facts=base.facts,
+                run_id=base.run_id,
                 model_id=base.model_id, parent_version_id=base.version_id,
                 stale_chapter_ids=_stale_ids(base.outline, stale), now=self.clock(),
             )
@@ -997,7 +1031,7 @@ class OrchestrationService:
             item.chapter_id: item for item in base.chapters
             if item.chapter_id not in targets
         }
-        facts = _verified_facts(carried.values())
+        facts = _verified_facts(carried.values(), stale)
         job_id, run_id = new_id(), new_id()
         chapters: list[ChapterRecord] = []
         for task in _outline_order(base.outline):
@@ -1020,7 +1054,7 @@ class OrchestrationService:
             frozen=m.FrozenRun(
                 run_id=run_id, spec=base.spec, template_ref=base.template_ref,
                 source_version_ids=base.source_version_ids,
-                facts_version=f"f{len(facts)}", facts=facts,
+                facts_version=_facts_version(base, facts), facts=facts,
             ),
             # The base version's evidence and metrics seed the run pack.
             context={
@@ -1100,7 +1134,7 @@ class OrchestrationService:
         )
         document = self._derive_document(
             base, chapters, pack["evidences"].values(), pack["metrics"].values(),
-            run_id=job.run_id, facts_version=frozen.facts_version, facts=frozen.facts,
+            run_id=job.run_id,
             model_id=self.model_id, parent_version_id=base.version_id,
             stale_chapter_ids=_stale_ids(base.outline, stale), now=now,
         )

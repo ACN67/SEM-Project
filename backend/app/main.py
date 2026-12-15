@@ -82,7 +82,11 @@ def _build_services(settings: Settings) -> AppServices:
     catalog = TemplateCatalog()
     generation = (
         GenerationService(ChatCompletionsClient(
-            settings.model_base_url, settings.model_name, settings.model_api_key,
+            settings.model_base_url,
+            settings.model_name,
+            settings.model_api_key,
+            timeout=settings.model_timeout_seconds,
+            reasoning_effort=settings.model_reasoning_effort,
         ))
         if settings.model_configured else GenerationService(FixedWriter())
     )

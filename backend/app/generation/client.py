@@ -38,7 +38,14 @@ class _NoRedirect(HTTPRedirectHandler):
 class ChatCompletionsClient:
     """A caller owns budget reservations, retry decisions and persistence."""
 
-    def __init__(self, base_url: str, model: str, api_key: str, timeout: float = 60):
+    def __init__(
+        self,
+        base_url: str,
+        model: str,
+        api_key: str,
+        timeout: float = 60,
+        reasoning_effort: str | None = None,
+    ):
         try:
             url = urlsplit(base_url.strip())
             valid_url = (
@@ -62,14 +69,19 @@ class ChatCompletionsClient:
         self.model = model.strip()
         self._api_key = api_key.strip()
         self._timeout = timeout
+        effort = (reasoning_effort or "").strip() or None
+        self._reasoning_effort = effort
         self._http = build_opener(_NoRedirect())
 
     @classmethod
     def from_env(cls) -> ChatCompletionsClient:
+        timeout = float(os.getenv("MODEL_TIMEOUT_SECONDS", "60"))
         return cls(
             os.getenv("MODEL_BASE_URL", ""),
             os.getenv("MODEL_NAME", ""),
             os.getenv("MODEL_API_KEY", ""),
+            timeout=timeout,
+            reasoning_effort=os.getenv("MODEL_REASONING_EFFORT"),
         )
 
     def complete(self, instructions: str, context: str) -> str:
@@ -81,6 +93,8 @@ class ChatCompletionsClient:
             ],
             "response_format": {"type": "json_object"},
         }
+        if self._reasoning_effort is not None:
+            payload["reasoning_effort"] = self._reasoning_effort
         request = Request(
             self._endpoint,
             data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),

@@ -12,7 +12,7 @@ import json
 from hashlib import sha256
 from datetime import datetime, timezone
 from decimal import Decimal
-from urllib.parse import urlsplit
+from urllib.parse import unquote, urlsplit
 
 import pymysql
 import pymysql.cursors
@@ -50,9 +50,9 @@ def connect_from_url(url: str):
         return pymysql.connect(
             host=parsed.hostname,
             port=parsed.port or 3306,
-            user=parsed.username or "root",
-            password=parsed.password or "",
-            database=(parsed.path or "/").lstrip("/") or None,
+            user=unquote(parsed.username) if parsed.username is not None else "root",
+            password=unquote(parsed.password) if parsed.password is not None else "",
+            database=unquote((parsed.path or "/").lstrip("/")) or None,
             charset="utf8mb4",
             autocommit=True,
             cursorclass=pymysql.cursors.DictCursor,

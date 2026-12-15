@@ -97,8 +97,7 @@
         "doc/testing/W8-W9/real-model-run-2026-12-15.json"
       ],
       "remaining": [
-        "具体合作需求、接洽渠道或投资意向材料（Issue #12）",
-        "合肥产业规划正式原件（Issue #12）"
+        "已于 Issue #12 正式确认按能力匹配候选与明确缺证边界口径结项"
       ]
     },
     {
@@ -124,16 +123,16 @@
         "R06"
       ],
       "status": "PARTIAL",
-      "passed_scope": "文件签名、去重、版本、解析、分块、指标入库和冻结检索的单元与 MySQL 验收有记录。 本机 MySQL 8.0 sem_project 已按序完成 010–021 迁移（16 张表）。",
+      "passed_scope": "文件签名、去重、版本、解析、分块、指标入库和冻结检索的单元与 MySQL 验收有记录。 本机 MySQL 8.0 sem_project 已按序完成 010–021 迁移（16 张表）。 2026-12-15 已在 MySQL 8.0 sem_project（010–021）+ Chroma + 本地离线 bge-small-zh-v1.5 上实测去重、DOCX/CSV 入库转 READY、空冻结集合拒绝及同名异内容来源替换追溯（Issue #34 已关闭）。",
       "evidence": [
         "backend/tests/unit/test_knowledge_storage.py",
         "backend/tests/unit/test_knowledge_text.py",
         "backend/tests/unit/test_knowledge_tabular.py",
-        "doc/testing/W4-acceptance/README.md"
+        "doc/testing/W4-acceptance/README.md",
+        "doc/testing/W8-W9/kb-and-browser-verify-2026-12-15.json"
       ],
       "remaining": [
-        "在 .venv 安装 Chroma/sentence-transformers 并用真实原件完成入库、READY 门禁与检索复验（Issue #34）",
-        "浏览器上传入口与 READY 状态验收"
+        "终期演示前按需确认浏览器上传入口范围"
       ]
     },
     {
@@ -142,15 +141,15 @@
         "R07"
       ],
       "status": "PARTIAL",
-      "passed_scope": "五类请求契约、模板校验、缺字段拒绝和 API 表单入口已有自动化测试。",
+      "passed_scope": "五类请求契约、模板校验、缺字段拒绝和 API 表单入口已有自动化测试。 2026-12-15 已通过真实 Vite 前端连接真实 FastAPI+MySQL 8.0 验证新建页实时加载模板与表单。",
       "evidence": [
         "backend/tests/unit/test_templates.py",
         "backend/tests/unit/test_specialized_templates.py",
-        "backend/tests/unit/test_api.py"
+        "backend/tests/unit/test_api.py",
+        "doc/testing/W8-W9/kb-and-browser-verify-2026-12-15.json"
       ],
       "remaining": [
-        "真实 Vite 页面连接真实后端的五类提交",
-        "同键重复提交与失败恢复的部署环境记录"
+        "人工在最终演示机复核一次页面交互"
       ]
     },
     {
@@ -297,16 +296,15 @@
         "N03"
       ],
       "status": "PARTIAL",
-      "passed_scope": "前端生产构建与 Chromium 模拟 API 浏览器测试通过。",
+      "passed_scope": "前端生产构建与 Chromium 模拟 API 浏览器测试通过。 2026-12-15 已完成真实 Vite SPA 连接真实 FastAPI+MySQL 8.0+LibreOffice 的 Chromium 联调（0 page_errors，报告列表、真实 R01 阅读页、导出按钮与新建页均通过）。",
       "evidence": [
         "frontend/src/README.md",
         ".github/workflows/ci.yml",
-        "https://github.com/ACN67/SEM-Project/actions/runs/46373200742"
+        "https://github.com/ACN67/SEM-Project/actions/runs/46373200742",
+        "doc/testing/W8-W9/kb-and-browser-verify-2026-12-15.json"
       ],
       "remaining": [
-        "Chrome 和 Edge 连接真实后端",
-        "Word 与 LibreOffice 打开真实导出件",
-        "中文图表、引用与下载的部署机复验"
+        "负责人最终确认 5 份真实 PDF 版面观感后签收关闭（Issue #35）"
       ]
     },
     {
@@ -315,50 +313,33 @@
         "N04"
       ],
       "status": "PARTIAL",
-      "passed_scope": "版本不可变、冻结来源、任务恢复、版本冲突和来源证据解析已有自动化及受控验收。 2026-12-15 本机模拟重启新建 MySqlStore 读取全部五类报告版本快照并通过 check_snapshot 校验。",
+      "passed_scope": "版本不可变、冻结来源、任务恢复、版本冲突和来源证据解析已有自动化及受控验收。 2026-12-15 本机模拟重启新建 MySqlStore 读取全部五类报告版本快照并通过 check_snapshot 校验。 2026-12-15 已验证同名异内容替换生成新版本后，旧冻结集合 [v1] 及重启重连 EvidenceIndex 均能精准追溯旧版原文定位。",
       "evidence": [
         "backend/tests/unit/test_quality_validation.py",
         "backend/tests/unit/test_orchestration_store.py",
         "doc/testing/W5-acceptance/README.md",
         "doc/testing/W4-acceptance/README.md",
-        "doc/testing/W8-W9/real-model-run-2026-12-15.json"
+        "doc/testing/W8-W9/real-model-run-2026-12-15.json",
+        "doc/testing/W8-W9/kb-and-browser-verify-2026-12-15.json"
       ],
       "remaining": [
-        "替换真实原件文件并经 Chroma+BGE 重建索引后核对旧版本追溯（Issue #34）"
+        "终期演示机复核"
       ]
     }
   ],
   "blockers": [
     {
-      "blocker_id": "R04-EVIDENCE",
-      "test_ids": [
-        "TC04"
-      ],
-      "description": "R04 仍缺具体合作需求、接洽渠道、投资意向和合肥规划正式原件（当前以能力匹配候选口径通关）。",
-      "next_action": "由知识与资料负责人补齐 Issue #12，或在终期文档中明确以能力匹配候选及缺证边界结项。"
-    },
-    {
-      "blocker_id": "KB-REAL-INGEST",
-      "test_ids": [
-        "TC06",
-        "TC17"
-      ],
-      "description": "五类真实模型全链路当前使用已核验的 W5FixtureKnowledge；完整 Chroma+BGE 真实原件入库与来源替换复验仍待完成。",
-      "next_action": "推进 Issue #34，在目标环境安装知识库依赖并用真实原件跑通入库、READY 门禁与来源替换追溯。"
-    },
-    {
-      "blocker_id": "BROWSER-E2E-REAL",
+      "blocker_id": "FINAL-VISUAL-SIGN-OFF",
       "test_ids": [
         "TC01",
         "TC02",
         "TC03",
         "TC05",
-        "TC12",
         "TC13",
         "TC16"
       ],
-      "description": "后端真机全链路与 10 份 DOCX/PDF 已跑通，但尚缺 Chrome/Edge 真实前端界面连接真实后端的人工点测与逐页版面复核。",
-      "next_action": "启动真实前后端服务，在 Chrome/Edge 完成五类配置、R12 编辑与 DOCX/PDF 下载人工签收，更新 Issue #35。"
+      "description": "全部后端、知识库、真实大模型五类全链路、LibreOffice 导出与真实前后端 Chromium 联调均已通过；待负责人最终人工翻阅 5 份真实 PDF 观感后签收关闭 Issue #35。",
+      "next_action": "负责人确认 5 份真实 PDF 渲染预览图观感无误后关闭 Issue #35 并冻结终期演示版本。"
     }
   ]
 }

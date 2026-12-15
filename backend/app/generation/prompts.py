@@ -60,8 +60,8 @@ def chapter_instructions(spec: m.Spec, *, synthesis: bool) -> str:
 涉及定量指标时同时填写 metric_ids。每条 fact_candidates 必须至少包含一个包内 evidence_id 或 metric_id；
 正文、表格、图表标题和 missing_evidence 均不得输出任何 http/https 网址或链接。不得补造数字、证据、页码和引用编号。
 在 missing_evidence 写明未能回答的问题、缺少的资料或口径以及受影响的判断：
-仅当包内完全缺少回答本章核心必需问题的基础证据、导致无法形成有效主体结论时才将 required 设为 true；
-若包内已有证据可完成主体写作，仅属于口径细则、补充维度或阶段性局限说明，必须将 required 设为 false。摘要保留正文的核心判断及限制。
+仅当包内完全缺少任何可用证据（evidences 为空或完全无法写出本章任何有依据主体内容）时才将 required 设为 true；
+若包内已有证据可写出本章围绕报告 focus 或核心观测的有依据部分，未覆盖的扩展维度（如产能、市场份额、细分产品线、口径细则等）属于阶段性局限，必须将 required 设为 false 并在正文与摘要如实写明限制。摘要保留正文的核心判断及限制。
 表格的 columns 是列名字符串数组，rows 的每行与 columns 等长。每个单元格（含行名、缺失值）
 都是含 text、evidence_ids、metric_ids 的对象。缺失值用文字说明，引用数组可为空。
 表内原始指标照录 value 的数值与 unit，不换算或舍入金额。同比使用已计算值，

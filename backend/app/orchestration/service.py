@@ -44,7 +44,14 @@ WORKER_LOST_AFTER = timedelta(seconds=90)
 MAX_ATTEMPTS = 3
 TRANSIENT_EXTRA = 2
 FORMAT_EXTRA = 1
-FORMAT_CODES = {"INVALID_MODEL_OUTPUT", "INVALID_EVIDENCE_REF"}
+FORMAT_CODES = {"INVALID_MODEL_OUTPUT", "INVALID_EVIDENCE_REF", "QUALITY_BLOCK"}
+RETRYABLE_QUALITY_CODES = {
+    "METRIC_VALUE_MISMATCH",
+    "INVALID_EVIDENCE_REF",
+    "INVALID_METRIC_REF",
+    "MISSING_CHART_REQUEST",
+    "TABLE_WIDTH_MISMATCH",
+}
 
 
 def _error(code: str, message: str, *, retryable: bool = False, **details) -> ServiceError:
@@ -663,12 +670,15 @@ class OrchestrationService:
         else:
             chapter = self.generation.generate_chapter(context)
         quality = self.quality.validate_chapter(chapter, context.evidences, context.metrics)
-        blocking = [
-            issue.issue_id for issue in quality.issues if issue.severity == "BLOCK"
+        blocking_issues = [
+            issue for issue in quality.issues if issue.severity == "BLOCK"
         ]
-        if blocking:
+        if blocking_issues:
+            retryable = all(issue.code in RETRYABLE_QUALITY_CODES for issue in blocking_issues)
             raise _error(
-                "QUALITY_BLOCK", "章节质量检查存在 BLOCK 问题。", issues=blocking,
+                "QUALITY_BLOCK", "章节质量检查存在 BLOCK 问题。",
+                retryable=retryable,
+                issues=[issue.issue_id for issue in blocking_issues],
             )
         charts = self.quality.build_charts(
             chapter.chapter_id, context.metrics, chapter.chart_requests,

@@ -32,10 +32,16 @@ class Settings:
     libreoffice_bin: Path | None = None
     pdf_convert_timeout_seconds: float = 90.0
     chapter_concurrency: int = 2
+    model_reasoning_effort: str | None = None
+    model_timeout_seconds: float = 60.0
 
     def __post_init__(self):
         if type(self.chapter_concurrency) is not int or not 1 <= self.chapter_concurrency <= 3:
             raise ValueError("CHAPTER_CONCURRENCY must be an integer from 1 to 3")
+        if not math.isfinite(self.model_timeout_seconds) or self.model_timeout_seconds <= 0:
+            raise ValueError("MODEL_TIMEOUT_SECONDS must be positive and finite")
+        if self.model_reasoning_effort is not None and self.model_reasoning_effort not in ("low", "medium", "high"):
+            raise ValueError("MODEL_REASONING_EFFORT must be low, medium, or high")
         if not math.isfinite(self.pdf_convert_timeout_seconds) or self.pdf_convert_timeout_seconds <= 0:
             raise ValueError("PDF_CONVERT_TIMEOUT_SECONDS must be positive and finite")
         if not self.budget_cny.is_finite() or self.budget_cny<0:
@@ -61,6 +67,8 @@ class Settings:
             top_k=int(source.get("RETRIEVAL_TOP_K") or "10"),
             libreoffice_bin=Path(libreoffice_bin) if libreoffice_bin else None,
             pdf_convert_timeout_seconds=float(source.get("PDF_CONVERT_TIMEOUT_SECONDS", "90.0")),
+            model_reasoning_effort=(source.get("MODEL_REASONING_EFFORT") or "").strip() or None,
+            model_timeout_seconds=float(source.get("MODEL_TIMEOUT_SECONDS", "60.0")),
         )
 
     @property

@@ -66,3 +66,24 @@ class StartupTests(unittest.TestCase):
                     else:
                         self.assertIsInstance(converter, PdfConverter)
                         self.assertEqual((converter.executable, converter.timeout), (executable, 90.0))
+
+    def test_model_reasoning_and_timeout_configuration(self):
+        defaults = Settings.from_env({})
+        self.assertIsNone(defaults.model_reasoning_effort)
+        self.assertEqual(defaults.model_timeout_seconds, 60.0)
+        custom = Settings.from_env({"MODEL_REASONING_EFFORT": "high", "MODEL_TIMEOUT_SECONDS": "180"})
+        self.assertEqual((custom.model_reasoning_effort, custom.model_timeout_seconds), ("high", 180.0))
+        for bad in ("xhigh", "invalid"):
+            with self.subTest(effort=bad), self.assertRaises(ValueError):
+                Settings.from_env({"MODEL_REASONING_EFFORT": bad})
+        for timeout in ("0", "-5", "NaN", "inf", "oops"):
+            with self.subTest(timeout=timeout), self.assertRaises(ValueError):
+                Settings.from_env({"MODEL_TIMEOUT_SECONDS": timeout})
+
+    def test_connect_from_url_unquotes_credentials(self):
+        from backend.app.database.mysql import connect_from_url
+        with patch("backend.app.database.mysql.pymysql.connect") as connect:
+            connect_from_url("mysql://user%401:p%40ss%23word@127.0.0.1:3306/sem_db")()
+            kwargs = connect.call_args.kwargs
+            self.assertEqual((kwargs["user"], kwargs["password"], kwargs["database"]),
+                             ("user@1", "p@ss#word", "sem_db"))

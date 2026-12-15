@@ -419,7 +419,7 @@ class QualityBlockRetryTests(unittest.TestCase):
                 if calls["count"] == 1:
                     return m.QualitySummary(rules=[], issues=[m.Issue(
                         issue_id="iss-retry", severity="BLOCK", code="METRIC_VALUE_MISMATCH",
-                        location=m.Location(chapter_id="market"), description="mismatch", related_ids=[],
+                        location=m.Location(chapter_id="market", block_id=None), description="mismatch", related_ids=[],
                     )])
             return real_validate(chapter, evidences, metrics)
 
@@ -438,7 +438,7 @@ class QualityBlockRetryTests(unittest.TestCase):
                 missing_calls["count"] += 1
                 return m.QualitySummary(rules=[], issues=[m.Issue(
                     issue_id="iss-miss", severity="BLOCK", code="MISSING_REQUIRED_EVIDENCE",
-                    location=m.Location(chapter_id="market"), description="missing", related_ids=[],
+                    location=m.Location(chapter_id="market", block_id=None), description="missing", related_ids=[],
                 )])
             return real_validate(chapter, evidences, metrics)
 

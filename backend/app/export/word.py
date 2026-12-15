@@ -70,6 +70,24 @@ def _append_citation(paragraph, markers):
         run.font.superscript = True
         run.font.color.rgb = RGBColor.from_string("42657F")
 
+
+def _style_summary(paragraph):
+    properties = paragraph._p.get_or_add_pPr()
+    borders = OxmlElement("w:pBdr")
+    left = OxmlElement("w:left")
+    for name, value in (("val", "single"), ("sz", "24"), ("space", "8"), ("color", "1F4E79")):
+        left.set(qn(f"w:{name}"), value)
+    borders.append(left)
+    properties.append(borders)
+    shading = OxmlElement("w:shd")
+    shading.set(qn("w:val"), "clear")
+    shading.set(qn("w:fill"), "F4F8FB")
+    properties.append(shading)
+    fmt = paragraph.paragraph_format
+    fmt.first_line_indent = Pt(0)
+    fmt.left_indent = fmt.right_indent = Cm(0.65)
+    fmt.space_before = fmt.space_after = Pt(9)
+
 def render_docx(snapshot: m.ReportDocument, *, asset_resolver: AssetResolver | None = None, layout_root: Path | None = None) -> bytes:
     try:
         snapshot = m.ReportDocument.model_validate(snapshot.model_dump(by_alias=True))
@@ -135,6 +153,7 @@ def render_docx(snapshot: m.ReportDocument, *, asset_resolver: AssetResolver | N
         toc.append(run)
     contents._p.append(toc)
     document.add_page_break()
+    figure_number = 0
     for task in sorted(snapshot.outline.chapters, key=lambda item: item.order):
         chapter = chapters.get(task.chapter_id)
         if chapter is None:
@@ -143,6 +162,8 @@ def render_docx(snapshot: m.ReportDocument, *, asset_resolver: AssetResolver | N
         for block in chapter.blocks:
             if isinstance(block, m.Paragraph):
                 paragraph = document.add_paragraph(block.text)
+                if chapter.chapter_id == "summary" or chapter.title == "摘要":
+                    _style_summary(paragraph)
                 _append_citation(paragraph, citations.markers(block.evidence_ids,block.metric_ids))
             elif isinstance(block, m.ChartRef):
                 chart = charts[block.chart_id]
@@ -155,7 +176,8 @@ def render_docx(snapshot: m.ReportDocument, *, asset_resolver: AssetResolver | N
                 width = min(section.page_width-section.left_margin-section.right_margin,
                             Cm(13) * asset.width / asset.height)
                 picture.add_run().add_picture(BytesIO(asset.content), width=int(width))
-                caption = document.add_paragraph(f"{chart.title}（单位：{chart.unit}）", "Report Table Header")
+                figure_number += 1
+                caption = document.add_paragraph(f"图 {figure_number}  {chart.title}（单位：{chart.unit}）", "Report Table Header")
                 caption.alignment = WD_ALIGN_PARAGRAPH.CENTER
                 caption.paragraph_format.keep_with_next = True
                 source = document.add_paragraph("来源：" + citations.markers(metric_ids=chart.source_metric_ids), "Report Table Text")

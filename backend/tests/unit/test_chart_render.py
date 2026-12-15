@@ -87,8 +87,8 @@ class ChartRenderTests(unittest.TestCase):
             for i, value in enumerate((-5, 0, 5))
         ]
         image = Image.open(BytesIO(render_chart_png(chart("bar", data=points))))
-        blue = (47, 107, 255)
-        self.assertEqual(image.getpixel((272, 500)), blue)
+        blue = (31, 78, 121)
+        self.assertEqual(image.getpixel((272, 500)), (192, 80, 77))
         self.assertEqual(image.getpixel((958, 250)), blue)
         self.assertNotEqual(image.getpixel((615, 385)), blue)
 

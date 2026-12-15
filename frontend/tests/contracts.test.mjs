@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { api, ApiError, idempotentAction } from '../src/api/client.js'
@@ -81,10 +81,19 @@ test('validates comparison count and uniqueness, period ordering, and required p
 })
 
 test('latest deployed revision is selected for each template', () => {
-  const first = { report_type: 'industry_analysis', template_id: 'a', version: 1 }
-  const second = { ...first, version: 2 }
-  const other = { ...first, template_id: 'b' }
-  assert.deepEqual(latestTemplates([first, second, other]), [second, other])
+  const revised = { enterprise_comparison: 'operations', industry_prosperity: 'change', overseas_assessment: 'market' }
+  const deployed = Object.values(fixtures).flatMap(kind => {
+    const folder = new URL('../../templates/content/' + kind + '_v1/', import.meta.url)
+    return readdirSync(folder).filter(file => file.endsWith('.json'))
+      .map(file => JSON.parse(readFileSync(new URL(file, folder))))
+  })
+  const latest = latestTemplates(deployed.reverse())
+  assert.equal(latest.length, 5)
+  for (const template of latest) {
+    const chapter = revised[template.report_type]
+    assert.equal(template.version, chapter ? 2 : 1)
+    if (chapter) assert.equal(template.sections.find(s => s.chapter_id === chapter).desired_chart, 'bar')
+  }
 })
 
 test('resolves scoped references and source locations from report fixture', () => {

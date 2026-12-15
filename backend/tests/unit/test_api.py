@@ -73,7 +73,8 @@ class TemplateAndDocumentTests(ApiTestBase):
         listing = self.client.get("/api/v1/templates")
         self.assertEqual(listing.status_code, 200)
         body = listing.json()
-        self.assertEqual(body["total"], 5)
+        self.assertEqual(body["total"], 8)
+        self.assertEqual(len({item["template_id"] for item in body["items"]}), 5)
         self.assertEqual(body["page"], 1)
         template = body["items"][0]
         detail = self.client.get(

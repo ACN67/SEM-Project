@@ -10,11 +10,13 @@ import unittest
 from unittest.mock import Mock
 
 from PIL import Image
+from docx import Document
 
 from backend.app.contracts import models as m
 from backend.app.contracts.services import ServiceError
 from backend.app.contracts.validation import check_snapshot
 from backend.app.generation import GenerationService
+from backend.app.export.word import render_docx
 from backend.app.orchestration import FixedWriter
 from backend.app.quality import QualityService, render_chart_png
 from orchestration_helpers import build_stack, run_until_terminal
@@ -133,10 +135,51 @@ class W5EndToEndFixtureTests(unittest.TestCase):
                                  set(self.knowledge.cases["R05"]["metric_record_ids"]))
             document = stack.store.get_version(accepted.report_id, detail.result_version_id)
             self.assertTrue(document.exportable)
+            self.assertEqual(document.template_ref.version, 2)
+            chart, = document.charts
+            self.assertEqual((chart.chapter_id, chart.type, chart.unit), ("market", "bar", "辆"))
+            self.assertEqual(set(chart.source_metric_ids), set(self.knowledge.cases["R05"]["metric_record_ids"]))
             self.assertEqual(document.quality.issues, [])
             self.assertEqual({e.evidence_id for e in document.evidences},
                              set(self.knowledge.cases["R05"]["evidence_keys"]))
             check_snapshot(document)
+
+    def test_comparison_and_prosperity_v2_charts_and_captions(self):
+        for case in ("R02", "R03"):
+            with self.subTest(case=case), TemporaryDirectory() as directory:
+                root = Path(directory)
+                stack = build_stack(root)
+                accepted = stack.orchestration.schedule_report(self.knowledge.cases[case]["request"], case)
+                detail = run_until_terminal(stack.orchestration, accepted.job_id)
+                self.assertEqual(detail.status, "COMPLETED", detail.error)
+                report = stack.store.get_version(accepted.report_id, detail.result_version_id)
+                self.assertEqual(report.template_ref.version, 2)
+                charts = {chart.chapter_id: chart for chart in report.charts}
+                if case == "R02":
+                    chart = charts["operations"]
+                    self.assertEqual((chart.type, chart.unit), ("bar", "亿元"))
+                    self.assertEqual(set(chart.source_metric_ids), set(self.knowledge.cases[case]["metric_record_ids"]))
+                    self.assertEqual(len({point.series for point in chart.data}), 2)
+                else:
+                    chart = charts["change"]
+                    self.assertEqual((chart.type, chart.unit), ("bar", "%"))
+                    rates = {metric.metric_id: metric for metric in report.metrics if metric.formula_id == "yoy_pct"}
+                    self.assertEqual([rates[key].period for key in chart.source_metric_ids],
+                                     [f"2024-Q{quarter}" for quarter in range(1, 5)])
+                    self.assertTrue(all("-Q" in point.label for point in charts["quarterly"].data))
+
+                docx = Document(BytesIO(render_docx(report, asset_resolver=lambda version, asset:
+                    (root / "assets" / version / f"{asset}.png").read_bytes())))
+                text = [paragraph.text for paragraph in docx.paragraphs]
+                expected_order = ["operations"] if case == "R02" else ["quarterly", "change"]
+                for number, chapter_id in enumerate(expected_order, 1):
+                    chart = charts[chapter_id]
+                    index = text.index(f"图 {number}  {chart.title}（单位：{chart.unit}）")
+                    self.assertIn("w:drawing", docx.paragraphs[index - 1]._p.xml)
+                    self.assertTrue(text[index + 1].startswith("来源：["))
+                callout = docx.paragraphs[text.index("摘要") + 1]._p
+                self.assertEqual(callout.xpath("./w:pPr/w:pBdr/w:left/@w:sz"), ["24"])
+                self.assertEqual(callout.xpath("./w:pPr/w:shd/@w:fill"), ["F4F8FB"])
 
     def _model_output(self) -> str:
         raw_ids = [

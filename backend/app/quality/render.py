@@ -13,14 +13,14 @@ from ..contracts import models as m
 from .common import period_sort_key
 
 _PALETTE = (
-    "#2F6BFF",
-    "#EF7A35",
-    "#2FA36B",
-    "#9B59B6",
-    "#D64545",
-    "#D19A20",
-    "#357A85",
-    "#666666",
+    "#1F4E79",
+    "#65879A",
+    "#CE8543",
+    "#308378",
+    "#756288",
+    "#A18A43",
+    "#476878",
+    "#74665C",
 )
 
 _FONT_CANDIDATES = {
@@ -190,7 +190,7 @@ def _draw_line_or_bar(
     maximum = max(Decimal(0), max(numeric))
     if maximum == minimum:
         maximum = minimum + Decimal("1")
-    padding = (maximum - minimum) * Decimal("0.08")
+    padding = (maximum - minimum) * Decimal("0.16")
     if padding == 0:
         padding = Decimal("0.1")
     if minimum < 0:
@@ -221,9 +221,6 @@ def _draw_line_or_bar(
         return plot_bottom - ratio * (plot_bottom - plot_top)
 
     zero_y = y_position(Decimal(0))
-    if chart.type == "bar":
-        draw.line([(plot_left, zero_y), (plot_right, zero_y)], fill="#4A5365", width=2 * scale)
-
     for tick_value in ticks:
         y = y_position(tick_value)
         draw.line(
@@ -240,6 +237,7 @@ def _draw_line_or_bar(
         )
 
     if chart.type == "bar":
+        draw.line([(plot_left, zero_y), (plot_right, zero_y)], fill="#455C70", width=2 * scale)
         cluster_width = (plot_right - plot_left) / len(labels)
         x_positions = [plot_left + (index + 0.5) * cluster_width for index in range(len(labels))]
     elif len(labels) == 1:
@@ -259,6 +257,7 @@ def _draw_line_or_bar(
         draw.text((x_positions[index], plot_bottom + 22 * scale), labels[index],
                   font=small, fill="#374151", anchor="ma")
 
+    annotations = []
     if chart.type == "line":
         for name in series:
             previous: tuple[float, float] | None = None
@@ -282,6 +281,7 @@ def _draw_line_or_bar(
                     width=3 * scale,
                 )
                 previous = (x, y)
+                annotations.append((x, y - radius - 4 * scale, value, False, colors[name]))
     else:
         cluster_width = (plot_right - plot_left) / max(1, len(labels))
         bar_width = min(
@@ -296,16 +296,49 @@ def _draw_line_or_bar(
             start = cluster_center - bar_width * len(series) / 2
             for series_index, name in enumerate(series):
                 value = values.get((name, label))
-                if value is None or value == 0:
+                if value is None:
                     continue
                 y = y_position(value)
                 left = start + series_index * bar_width + gap
                 right = left + bar_width - 2 * gap
-                draw.rounded_rectangle(
-                    [left, min(y, zero_y), right, max(y, zero_y)],
-                    radius=min(4 * scale, (right - left) / 2),
-                    fill=colors[name],
-                )
+                color = "#C0504D" if value < 0 else colors[name]
+                if value != 0:
+                    draw.rounded_rectangle(
+                        [left, min(y, zero_y), right, max(y, zero_y)],
+                        radius=min(4 * scale, (right - left) / 2),
+                        fill=color,
+                    )
+                offset = 5 * scale if value < 0 else -5 * scale
+                annotations.append(((left + right) / 2, y + offset, value, value < 0, color))
+
+    # Paint labels last so that a later series cannot cover an earlier label.
+    label_font = _font(16 * scale, bold=True, override=font_path)
+    occupied = []
+    for x, y, value, below, color in annotations:
+        if chart.unit == "%" and (value == 0 or abs(value) >= Decimal("0.005")):
+            label = format(value, ".2f")
+        elif value.adjusted() in range(-4, 10):
+            label = format(value, "f")
+            if len(label) > 10:
+                label = _number_label(value)
+        else:
+            label = _number_label(value)
+        half_width = draw.textlength(label, font=label_font) / 2
+        x = max(half_width + scale, min(x, width * scale - half_width - scale))
+        anchor = "mt" if below else "mb"
+        while True:
+            box = draw.textbbox((x, y), label, font=label_font, anchor=anchor, stroke_width=scale)
+            conflicts = [b for b in occupied if box[0] < b[2] and box[2] > b[0]
+                         and box[1] < b[3] and box[3] > b[1]]
+            if not conflicts:
+                break
+            y += (max(b[3] for b in conflicts) - box[1] + scale if below
+                  else min(b[1] for b in conflicts) - box[3] - scale)
+        if box[1] < legend_y + 25 * scale or box[3] > plot_bottom + 16 * scale:
+            raise ChartRenderError("CHART_DENSITY_EXCEEDED", "Insufficient space for numeric labels.")
+        draw.text((x, y), label, font=label_font, anchor=anchor, fill=color,
+                  stroke_width=scale, stroke_fill="white")
+        occupied.append(box)
     return image.resize((width, height), Image.Resampling.LANCZOS)
 
 

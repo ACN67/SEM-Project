@@ -1,0 +1,308 @@
+{
+  "date": "2026-12-15",
+  "main_commit": "3224d5f",
+  "environment": {
+    "os": "Windows (x86_64)",
+    "python": "3.11",
+    "mysql": "MySQL 8.0 (migrations 010-021 applied)",
+    "libreoffice": "LibreOffice 26.8.3.1",
+    "model": "deepseek-flash",
+    "reasoning_effort": "high",
+    "chapter_concurrency": 2,
+    "knowledge_layer": "W5FixtureKnowledge (reviewed W5 five-case evidence pack; full Chroma+BGE file-ingest tracked in #34)"
+  },
+  "cases": [
+    {
+      "case_id": "R01",
+      "report_type": "industry_analysis",
+      "report_id": "e13c66c5edb246929f6d1762058650ad",
+      "job_id": "ec3dc132c4b44061a6c056fadc49b530",
+      "status": "COMPLETED",
+      "elapsed_s": 200.52,
+      "model_calls": 9,
+      "prompt_tokens": 92176,
+      "completion_tokens": 65289,
+      "reasoning_tokens": 38054,
+      "error": null,
+      "version_id": "9938c669b6e04763b07d438322c8dd8b",
+      "exports": {
+        "docx": {
+          "status": "READY",
+          "error": null,
+          "bytes": 107507,
+          "file": "R01_industry_analysis.docx"
+        },
+        "pdf": {
+          "status": "READY",
+          "error": null,
+          "bytes": 492359,
+          "file": "R01_industry_analysis.pdf",
+          "pages": 15,
+          "has_chinese": true
+        }
+      },
+      "exportable": true,
+      "chapters": 8,
+      "evidences": 15,
+      "metrics": 23,
+      "charts": 1,
+      "issues": []
+    },
+    {
+      "case_id": "R02",
+      "report_type": "enterprise_comparison",
+      "report_id": "6e4e36b955714628aa926e02ae1c4e93",
+      "job_id": "a851ca81f63e4c2f9e851ed4734a2fa9",
+      "status": "COMPLETED",
+      "elapsed_s": 245.11,
+      "model_calls": 9,
+      "prompt_tokens": 52341,
+      "completion_tokens": 94826,
+      "reasoning_tokens": 60611,
+      "error": null,
+      "version_id": "69fed32630914a38a9c3fdb553af8440",
+      "exports": {
+        "docx": {
+          "status": "READY",
+          "error": null,
+          "bytes": 47206,
+          "file": "R02_enterprise_comparison.docx"
+        },
+        "pdf": {
+          "status": "READY",
+          "error": null,
+          "bytes": 445816,
+          "file": "R02_enterprise_comparison.pdf",
+          "pages": 18,
+          "has_chinese": true
+        }
+      },
+      "exportable": true,
+      "chapters": 8,
+      "evidences": 3,
+      "metrics": 6,
+      "charts": 0,
+      "issues": []
+    },
+    {
+      "case_id": "R03",
+      "report_type": "industry_prosperity",
+      "report_id": "69ce6d25827e4feb99c048533919a338",
+      "job_id": "05a057f789bb4e4d8f28d6393a1820a5",
+      "status": "COMPLETED",
+      "elapsed_s": 192.02,
+      "model_calls": 6,
+      "prompt_tokens": 65455,
+      "completion_tokens": 57976,
+      "reasoning_tokens": 27315,
+      "error": null,
+      "version_id": "977983b608904543a8a37fa9636649c2",
+      "exports": {
+        "docx": {
+          "status": "READY",
+          "error": null,
+          "bytes": 117177,
+          "file": "R03_industry_prosperity.docx"
+        },
+        "pdf": {
+          "status": "READY",
+          "error": null,
+          "bytes": 500532,
+          "file": "R03_industry_prosperity.pdf",
+          "pages": 14,
+          "has_chinese": true
+        }
+      },
+      "exportable": true,
+      "chapters": 6,
+      "evidences": 13,
+      "metrics": 18,
+      "charts": 1,
+      "issues": []
+    },
+    {
+      "case_id": "R04",
+      "report_type": "investment_attraction",
+      "report_id": "b76b6d1c22794f2a92a002b058cf9024",
+      "job_id": "1fd28594f2134748bf54ac8116e3671b",
+      "status": "COMPLETED",
+      "elapsed_s": 122.72,
+      "model_calls": 7,
+      "prompt_tokens": 23423,
+      "completion_tokens": 30864,
+      "reasoning_tokens": 17010,
+      "error": null,
+      "version_id": "dc119e3c34164caaa5138d8aaf9a00ea",
+      "exports": {
+        "docx": {
+          "status": "READY",
+          "error": null,
+          "bytes": 44424,
+          "file": "R04_investment_attraction.docx"
+        },
+        "pdf": {
+          "status": "READY",
+          "error": null,
+          "bytes": 329016,
+          "file": "R04_investment_attraction.pdf",
+          "pages": 11,
+          "has_chinese": true
+        }
+      },
+      "exportable": true,
+      "chapters": 6,
+      "evidences": 2,
+      "metrics": 0,
+      "charts": 0,
+      "issues": []
+    },
+    {
+      "case_id": "R05",
+      "report_type": "overseas_assessment",
+      "report_id": "0e5ad2ecb53048fe9506bc8b48d422f3",
+      "job_id": "439229de9c294048a7df1cc333a56719",
+      "status": "COMPLETED_WITH_WARNINGS",
+      "elapsed_s": 257.38,
+      "model_calls": 8,
+      "prompt_tokens": 46587,
+      "completion_tokens": 57641,
+      "reasoning_tokens": 31852,
+      "error": null,
+      "version_id": "4ec140e2f0904cee9e2d029c7892aeb6",
+      "exports": {
+        "docx": {
+          "status": "READY",
+          "error": null,
+          "bytes": 46353,
+          "file": "R05_overseas_assessment.docx"
+        },
+        "pdf": {
+          "status": "READY",
+          "error": null,
+          "bytes": 444422,
+          "file": "R05_overseas_assessment.pdf",
+          "pages": 14,
+          "has_chinese": true
+        }
+      },
+      "exportable": true,
+      "chapters": 6,
+      "evidences": 7,
+      "metrics": 3,
+      "charts": 0,
+      "issues": [
+        {
+          "severity": "WARN",
+          "code": "UNVERIFIED_NUMBER",
+          "location": {
+            "chapter_id": "entry",
+            "block_id": "entry-p1"
+          }
+        },
+        {
+          "severity": "WARN",
+          "code": "UNVERIFIED_NUMBER",
+          "location": {
+            "chapter_id": "entry",
+            "block_id": "entry-p3"
+          }
+        },
+        {
+          "severity": "WARN",
+          "code": "UNVERIFIED_NUMBER",
+          "location": {
+            "chapter_id": "policy",
+            "block_id": "b1"
+          }
+        },
+        {
+          "severity": "WARN",
+          "code": "UNVERIFIED_NUMBER",
+          "location": {
+            "chapter_id": "policy",
+            "block_id": "b3"
+          }
+        },
+        {
+          "severity": "WARN",
+          "code": "UNVERIFIED_NUMBER",
+          "location": {
+            "chapter_id": "risk",
+            "block_id": "risk-p1"
+          }
+        },
+        {
+          "severity": "WARN",
+          "code": "UNVERIFIED_NUMBER",
+          "location": {
+            "chapter_id": "scope",
+            "block_id": "scope-p3"
+          }
+        },
+        {
+          "severity": "WARN",
+          "code": "UNVERIFIED_NUMBER",
+          "location": {
+            "chapter_id": "summary",
+            "block_id": "summary-1"
+          }
+        }
+      ]
+    }
+  ],
+  "r12_real_model": {
+    "base_version_id": "9938c669b6e04763b07d438322c8dd8b",
+    "edited_version_id": "da199183d6dc4602bd0c0a444c852df9",
+    "rewritten_version_id": "7d81273eee9d412081ea7d28b57324e8",
+    "rewrite_status": "COMPLETED",
+    "stale_after_edit": [
+      "summary",
+      "trend",
+      "conclusion"
+    ],
+    "summary_refreshed": true,
+    "v1_immutable": true
+  },
+  "non_functional": {
+    "N01": {
+      "report_count": 113,
+      "queries": 20,
+      "list_ms_avg": 65.7,
+      "list_ms_max": 94.0,
+      "job_status_ms_avg": 71.8,
+      "job_status_ms_max": 109.0
+    },
+    "N02": {
+      "unauth_upload_status": 401,
+      "no_key_in_unauth_body": true,
+      "no_key_in_pdfs": true
+    },
+    "N04_reopened_snapshots": [
+      {
+        "case_id": "R01",
+        "version_id": "9938c669b6e04763b07d438322c8dd8b",
+        "chapters": 8
+      },
+      {
+        "case_id": "R02",
+        "version_id": "69fed32630914a38a9c3fdb553af8440",
+        "chapters": 8
+      },
+      {
+        "case_id": "R05",
+        "version_id": "4ec140e2f0904cee9e2d029c7892aeb6",
+        "chapters": 6
+      },
+      {
+        "case_id": "R03",
+        "version_id": "977983b608904543a8a37fa9636649c2",
+        "chapters": 6
+      },
+      {
+        "case_id": "R04",
+        "version_id": "dc119e3c34164caaa5138d8aaf9a00ea",
+        "chapters": 6
+      }
+    ]
+  }
+}

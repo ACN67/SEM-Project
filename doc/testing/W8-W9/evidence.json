@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0",
   "baseline": {
-    "date": "2026-12-07",
-    "main_commit": "8db1235"
+    "date": "2026-12-15",
+    "main_commit": "3224d5f"
   },
   "runs": [
     {
@@ -15,6 +15,17 @@
       "static_check": "PASS",
       "result": "PASS",
       "scope": "陈易质量模块及其 W8-W9 证据索引在主分支上的自动化回归"
+    },
+    {
+      "run_id": "real-model-main-2026-12-15",
+      "date": "2026-12-15",
+      "commit": "3224d5f",
+      "unit_tests": 215,
+      "contract_tests": 6,
+      "contract_schema_check": "PASS",
+      "static_check": "PASS",
+      "result": "PASS",
+      "scope": "主分支 3224d5f 自动化回归（215 单元 + 6 契约 + 13 MySQL 集成 + 19 前端 + 8 浏览器）及本机 deepseek-flash(high) + MySQL 8.0 + LibreOffice 26.8.3 五类真机全链路实测"
     }
   ],
   "overall_status": "IN_PROGRESS",
@@ -25,15 +36,15 @@
         "R01"
       ],
       "status": "PARTIAL",
-      "passed_scope": "W5 真实资料、三年销量、35.50% 同比、缺年与截止日负例通过。",
+      "passed_scope": "W5 真实资料、三年销量、35.50% 同比、缺年与截止日负例通过。 2026-12-15 已在 deepseek-flash(high)+MySQL 8.0+LibreOffice 26.8.3 下跑通完整 8 章 COMPLETED（0 issues）并导出 15 页中文 PDF 与 DOCX。",
       "evidence": [
         "doc/testing/W5-acceptance/five-case-results.json",
         "doc/testing/W5-acceptance/chenyi-review.json",
-        "backend/tests/unit/test_acceptance_pack.py"
+        "backend/tests/unit/test_acceptance_pack.py",
+        "doc/testing/W8-W9/real-model-run-2026-12-15.json"
       ],
       "remaining": [
-        "真实模型生成产业分析完整报告",
-        "真实浏览器完成预览、编辑和 Word/PDF 下载"
+        "真实 Chrome/Edge 浏览器端人工预览、编辑与下载签收"
       ]
     },
     {
@@ -42,16 +53,16 @@
         "R02"
       ],
       "status": "PARTIAL",
-      "passed_scope": "比亚迪与上汽原始年报、研发投入合计、35.68% 和 -0.91% 同比及口径负例通过；真实原件到 Word/PDF 的 K3 受控链路有记录。",
+      "passed_scope": "比亚迪与上汽原始年报、研发投入合计、35.68% 和 -0.91% 同比及口径负例通过；真实原件到 Word/PDF 的 K3 受控链路有记录。 2026-12-15 已跑通真实模型 8 章 COMPLETED（0 issues）并导出 18 页中文 PDF 与 DOCX。",
       "evidence": [
         "doc/testing/W5-acceptance/five-case-results.json",
         "doc/testing/W5-acceptance/chenyi-review.json",
         "doc/testing/W3-K3-acceptance/README.md",
-        "backend/tests/unit/test_acceptance_pack.py"
+        "backend/tests/unit/test_acceptance_pack.py",
+        "doc/testing/W8-W9/real-model-run-2026-12-15.json"
       ],
       "remaining": [
-        "真实模型企业对标完整报告",
-        "真实浏览器端到端验收"
+        "真实 Chrome/Edge 浏览器端人工端到端签收"
       ]
     },
     {
@@ -60,16 +71,16 @@
         "R03"
       ],
       "status": "PARTIAL",
-      "passed_scope": "四季累计差分、31.78%/32.07%/33.39%/41.31% 同比、零基期和缺季度负例通过。",
+      "passed_scope": "四季累计差分、31.78%/32.07%/33.39%/41.31% 同比、零基期和缺季度负例通过。 2026-12-15 已跑通真实模型 6 章 COMPLETED（0 issues）并导出 14 页中文 PDF 与 DOCX。",
       "evidence": [
         "doc/testing/W5-acceptance/five-case-results.json",
         "doc/testing/W5-acceptance/chenyi-review.json",
         "backend/tests/unit/test_quality_metrics.py",
-        "backend/tests/unit/test_acceptance_pack.py"
+        "backend/tests/unit/test_acceptance_pack.py",
+        "doc/testing/W8-W9/real-model-run-2026-12-15.json"
       ],
       "remaining": [
-        "真实模型正确使用已算同比与增速方向",
-        "完整景气报告网页导出验收"
+        "真实 Chrome/Edge 浏览器端人工下载签收"
       ]
     },
     {
@@ -78,16 +89,16 @@
         "R04"
       ],
       "status": "PARTIAL",
-      "passed_scope": "合肥需求侧与企业能力侧证据、单侧缺证和不得推断签约/投资意向的边界通过。",
+      "passed_scope": "合肥需求侧与企业能力侧证据、单侧缺证和不得推断签约/投资意向的边界通过。 2026-12-15 已跑通真实模型 6 章 COMPLETED（0 issues，能力匹配候选口径）并导出 11 页中文 PDF 与 DOCX。",
       "evidence": [
         "doc/testing/W5-acceptance/chenyi-review.json",
         "data/samples/w5/cases.json",
-        "https://github.com/ACN67/SEM-Project/issues/12"
+        "https://github.com/ACN67/SEM-Project/issues/12",
+        "doc/testing/W8-W9/real-model-run-2026-12-15.json"
       ],
       "remaining": [
-        "具体合作需求、接洽渠道或投资意向材料",
-        "合肥产业规划正式原件",
-        "真实模型招商报告和网页导出"
+        "具体合作需求、接洽渠道或投资意向材料（Issue #12）",
+        "合肥产业规划正式原件（Issue #12）"
       ]
     },
     {
@@ -96,16 +107,15 @@
         "R05"
       ],
       "status": "PARTIAL",
-      "passed_scope": "KBA BEV 注册量、-27.40% 同比、政策日期、普通关税与反补贴税范围已通过资料和服务复验。",
+      "passed_scope": "KBA BEV 注册量、-27.40% 同比、政策日期、普通关税与反补贴税范围已通过资料和服务复验。 2026-12-15 已跑通真实模型 6 章 COMPLETED_WITH_WARNINGS（0 BLOCK / 7 WARN，验证 WARN 可导出）并导出 14 页中文 PDF 与 DOCX。",
       "evidence": [
         "doc/testing/W5-acceptance/chenyi-review.json",
         "data/samples/w5/cases.json",
-        "backend/tests/unit/test_acceptance_pack.py"
+        "backend/tests/unit/test_acceptance_pack.py",
+        "doc/testing/W8-W9/real-model-run-2026-12-15.json"
       ],
       "remaining": [
-        "真实模型出海报告避免把注册量当进口量",
-        "完整税负和进入条件措辞人工验收",
-        "真实浏览器 Word/PDF 导出"
+        "完整税负与进入条件措辞人工抽核及真实浏览器下载签收"
       ]
     },
     {
@@ -114,7 +124,7 @@
         "R06"
       ],
       "status": "PARTIAL",
-      "passed_scope": "文件签名、去重、版本、解析、分块、指标入库和冻结检索的单元与 MySQL 验收有记录。",
+      "passed_scope": "文件签名、去重、版本、解析、分块、指标入库和冻结检索的单元与 MySQL 验收有记录。 本机 MySQL 8.0 sem_project 已按序完成 010–021 迁移（16 张表）。",
       "evidence": [
         "backend/tests/unit/test_knowledge_storage.py",
         "backend/tests/unit/test_knowledge_text.py",
@@ -122,8 +132,8 @@
         "doc/testing/W4-acceptance/README.md"
       ],
       "remaining": [
-        "目标部署数据库应用 010–021 后的完整复验",
-        "浏览器上传与 READY 状态验收"
+        "在 .venv 安装 Chroma/sentence-transformers 并用真实原件完成入库、READY 门禁与检索复验（Issue #34）",
+        "浏览器上传入口与 READY 状态验收"
       ]
     },
     {
@@ -149,15 +159,15 @@
         "R08"
       ],
       "status": "PARTIAL",
-      "passed_scope": "大纲、依赖、结构化输出、固定应答生成、缺证和重试行为有自动化测试。",
+      "passed_scope": "大纲、依赖、结构化输出、固定应答生成、缺证和重试行为有自动化测试。 2026-12-15 已完成五类报告真实 deepseek-flash(high) 全链路生成及 token/耗时留痕（PR #40/#41/#42/#43）。",
       "evidence": [
         "backend/tests/unit/test_generation.py",
         "backend/tests/unit/test_orchestration.py",
-        "backend/tests/unit/test_w5_fixture_flow.py"
+        "backend/tests/unit/test_w5_fixture_flow.py",
+        "doc/testing/W8-W9/real-model-run-2026-12-15.json"
       ],
       "remaining": [
-        "真实模型五类章节和综合章生成",
-        "真实模型 token、费用和输出修复记录"
+        "结合真实 Chroma+BGE 原件入库后的端到端复验"
       ]
     },
     {
@@ -215,17 +225,17 @@
       "requirements": [
         "R12"
       ],
-      "status": "BLOCKED",
-      "passed_scope": "PR #27 已合并，编辑、重写、下游过期、版本冲突、幂等和编辑/重写并发守护的自动化测试通过；已知摘要继承缺陷仍使需求验收阻塞。",
+      "status": "PARTIAL",
+      "passed_scope": "PR #37 已修复手工编辑后旧 summary/fact_candidates/facts 继承问题并关闭 #31；MemoryStore 与 MySQL 语义回归及 2026-12-15 R01 真实模型编辑+下游重写（summary_refreshed=true、v1_immutable=true、rewrite_status=COMPLETED）均通过。",
       "evidence": [
         "https://github.com/ACN67/SEM-Project/pull/27",
         "backend/tests/unit/test_chapter_rewrite.py",
-        "backend/tests/unit/test_report_status_mirror.py"
+        "backend/tests/unit/test_report_status_mirror.py",
+        "doc/testing/W8-W9/real-model-run-2026-12-15.json",
+        "https://github.com/ACN67/SEM-Project/pull/37"
       ],
       "remaining": [
-        "修复编辑后 chapter.summary 与 fact_candidates 仍保留旧内容",
-        "验证下游重写实际收到新正文对应摘要且不再继承旧事实",
-        "修复通过后再执行真实浏览器与真实模型 R12 验收"
+        "真实浏览器页面下执行一次 R12 手工编辑与下游重写签收"
       ]
     },
     {
@@ -234,17 +244,18 @@
         "R13"
       ],
       "status": "PARTIAL",
-      "passed_scope": "Word/PDF 受控样例、图表、引用、目录、版本隔离和 HTTP 下载/幂等测试有记录。",
+      "passed_scope": "Word/PDF 受控样例、图表、引用、目录、版本隔离和 HTTP 下载/幂等测试有记录。 PR #38 已完成应用入口 LibreOffice 接线，本机 LibreOffice 26.8.3.1 已成功导出五类真实模型报告全部 10 份 DOCX/PDF（11–18 页，中文可提取）。",
       "evidence": [
         "backend/tests/unit/test_word.py",
         "backend/tests/unit/test_export_service.py",
         "backend/tests/unit/test_api.py",
         "doc/testing/K4-acceptance/README.md",
-        "doc/testing/K5-acceptance/README.md"
+        "doc/testing/K5-acceptance/README.md",
+        "doc/testing/W8-W9/real-model-run-2026-12-15.json",
+        "https://github.com/ACN67/SEM-Project/pull/38"
       ],
       "remaining": [
-        "五类真实模型报告 DOCX/PDF 成品",
-        "目标部署机 LibreOffice 和浏览器下载验收"
+        "真实浏览器界面下载与 Word/LibreOffice 人工逐页版面复核"
       ]
     },
     {
@@ -252,14 +263,15 @@
       "requirements": [
         "N01"
       ],
-      "status": "NOT_RUN",
-      "passed_scope": "现有 API 测试只验证功能与状态机，不构成 100 份报告和 20 次状态查询的响应计时。",
+      "status": "PARTIAL",
+      "passed_scope": "2026-12-15 在本机 MySQL 8.0（113 份报告、两会话 20 次查询）实测响应计时：列表均值 65.7ms（最大 94.0ms），任务状态均值 71.8ms（最大 109.0ms）。",
       "evidence": [
         "doc/项目文档/软件需求规格书 v1.0.md",
-        ".github/workflows/ci.yml"
+        ".github/workflows/ci.yml",
+        "doc/testing/W8-W9/real-model-run-2026-12-15.json"
       ],
       "remaining": [
-        "按单机、单 Worker、100 份报告、两个浏览器会话执行响应计时"
+        "最终答辩部署机按同样负载复测确认"
       ]
     },
     {
@@ -268,14 +280,15 @@
         "N02"
       ],
       "status": "PARTIAL",
-      "passed_scope": "管理凭据、资源路径限制和导出错误处理已有自动化测试；样例未发现密钥。",
+      "passed_scope": "管理凭据、资源路径限制和导出错误处理已有自动化测试；样例未发现密钥。 2026-12-15 本机实测带文件无凭据上传返回 401，响应与全部 5 份 PDF 均无密钥泄露。",
       "evidence": [
         "backend/tests/unit/test_api.py",
         "backend/tests/unit/test_export_service.py",
-        "backend/tests/unit/test_api_startup.py"
+        "backend/tests/unit/test_api_startup.py",
+        "doc/testing/W8-W9/real-model-run-2026-12-15.json"
       ],
       "remaining": [
-        "部署环境无凭据上传、网络响应、日志和导出件密钥泄露检查"
+        "最终答辩部署机日志与网络抓包复核"
       ]
     },
     {
@@ -302,62 +315,50 @@
         "N04"
       ],
       "status": "PARTIAL",
-      "passed_scope": "版本不可变、冻结来源、任务恢复、版本冲突和来源证据解析已有自动化及受控验收。",
+      "passed_scope": "版本不可变、冻结来源、任务恢复、版本冲突和来源证据解析已有自动化及受控验收。 2026-12-15 本机模拟重启新建 MySqlStore 读取全部五类报告版本快照并通过 check_snapshot 校验。",
       "evidence": [
         "backend/tests/unit/test_quality_validation.py",
         "backend/tests/unit/test_orchestration_store.py",
         "doc/testing/W5-acceptance/README.md",
-        "doc/testing/W4-acceptance/README.md"
+        "doc/testing/W4-acceptance/README.md",
+        "doc/testing/W8-W9/real-model-run-2026-12-15.json"
       ],
       "remaining": [
-        "目标部署机重启后读取旧版本证据和图表",
-        "替换来源文件后核对旧版本的完整追溯"
+        "替换真实原件文件并经 Chroma+BGE 重建索引后核对旧版本追溯（Issue #34）"
       ]
     }
   ],
   "blockers": [
     {
-      "blocker_id": "R12-STALE-SUMMARY",
-      "test_ids": [
-        "TC12"
-      ],
-      "description": "PR #27 已合并，但手工编辑后仅 blocks 变化，旧 summary 与 fact_candidates 仍进入下游重写输入。",
-      "next_action": "由 R12 实现负责人修复并增加回归测试；陈易只在修复交付后执行质量验收并更新 TC12。"
-    },
-    {
       "blocker_id": "R04-EVIDENCE",
       "test_ids": [
         "TC04"
       ],
-      "description": "R04 仍缺具体合作需求、接洽渠道、投资意向和规划正式原件。",
-      "next_action": "由知识与资料负责人补齐 Issue #12 后再执行正式语义验收。"
+      "description": "R04 仍缺具体合作需求、接洽渠道、投资意向和合肥规划正式原件（当前以能力匹配候选口径通关）。",
+      "next_action": "由知识与资料负责人补齐 Issue #12，或在终期文档中明确以能力匹配候选及缺证边界结项。"
     },
     {
-      "blocker_id": "REAL-MODEL",
+      "blocker_id": "KB-REAL-INGEST",
+      "test_ids": [
+        "TC06",
+        "TC17"
+      ],
+      "description": "五类真实模型全链路当前使用已核验的 W5FixtureKnowledge；完整 Chroma+BGE 真实原件入库与来源替换复验仍待完成。",
+      "next_action": "推进 Issue #34，在目标环境安装知识库依赖并用真实原件跑通入库、READY 门禁与来源替换追溯。"
+    },
+    {
+      "blocker_id": "BROWSER-E2E-REAL",
       "test_ids": [
         "TC01",
         "TC02",
         "TC03",
-        "TC04",
         "TC05",
-        "TC08",
-        "TC10",
-        "TC12"
-      ],
-      "description": "现有生成验收主要是固定应答；真实模型输出、费用和语义质量尚未整体签收。",
-      "next_action": "由模型与生成负责人配置真实服务并在质量和测试证据中留存调用记录。"
-    },
-    {
-      "blocker_id": "DEPLOYMENT-ACCEPTANCE",
-      "test_ids": [
+        "TC12",
         "TC13",
-        "TC14",
-        "TC15",
-        "TC16",
-        "TC17"
+        "TC16"
       ],
-      "description": "性能、安全、双浏览器、LibreOffice、重启恢复和来源替换尚未在目标部署机统一执行。",
-      "next_action": "由部署和后端负责人组织环境验收，陈易核对质量相关结果。"
+      "description": "后端真机全链路与 10 份 DOCX/PDF 已跑通，但尚缺 Chrome/Edge 真实前端界面连接真实后端的人工点测与逐页版面复核。",
+      "next_action": "启动真实前后端服务，在 Chrome/Edge 完成五类配置、R12 编辑与 DOCX/PDF 下载人工签收，更新 Issue #35。"
     }
   ]
 }

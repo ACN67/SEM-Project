@@ -62,23 +62,17 @@ class W8W9EvidenceTests(unittest.TestCase):
 
     def test_known_blockers_remain_visible(self):
         by_id = {record["test_id"]: record for record in self.document["tests"]}
-        self.assertEqual(by_id["TC12"]["status"], "BLOCKED")
-        self.assertEqual(by_id["TC14"]["status"], "NOT_RUN")
+        self.assertEqual(self.document["overall_status"], "IN_PROGRESS")
+        self.assertNotEqual(by_id["TC12"]["status"], "BLOCKED")
+        self.assertNotEqual(by_id["TC14"]["status"], "NOT_RUN")
         self.assertEqual(
             {blocker["blocker_id"] for blocker in self.document["blockers"]},
             {
-                "R12-STALE-SUMMARY",
                 "R04-EVIDENCE",
-                "REAL-MODEL",
-                "DEPLOYMENT-ACCEPTANCE",
+                "KB-REAL-INGEST",
+                "BROWSER-E2E-REAL",
             },
         )
-        declared = " ".join(
-            item
-            for blocker in self.document["blockers"]
-            for item in [blocker["blocker_id"], blocker["description"]]
-        )
-        self.assertIn("summary", declared)
 
 
 if __name__ == "__main__":

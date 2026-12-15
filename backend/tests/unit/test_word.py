@@ -53,3 +53,23 @@ class WordTests(unittest.TestCase):
         self.assertEqual(doc.tables[0].rows[0].cells[0].paragraphs[0].style.name, "Report Table Header")
         self.assertEqual(doc.tables[0].cell(1,1).paragraphs[0].alignment, 2)
         self.assertIn("E4EDF3",doc.tables[0]._tbl.xml)
+        self.assertIn('w:type="fixed"', doc.tables[0]._tbl.xml)
+        self.assertIn("cantSplit", doc.tables[0]._tbl.xml)
+        self.assertTrue(doc.tables[0].rows[0].cells[0].paragraphs[0].paragraph_format.keep_with_next)
+
+    def test_content_aware_column_widths(self):
+        from backend.app.contracts.models import Fact
+        from backend.app.export.word import _compute_column_widths
+
+        columns = ["企业", "2024 年研发投入合计同比", "币种", "指标定义"]
+        rows = [[
+            Fact(text="上汽集团", evidence_ids=[], metric_ids=[]),
+            Fact(text="-0.91%", evidence_ids=[], metric_ids=[]),
+            Fact(text="人民币（CNY）", evidence_ids=[], metric_ids=[]),
+            Fact(text="费用化研发投入与资本化研发投入合计；报告原文列示拆分明细与合并口径说明。", evidence_ids=[], metric_ids=[]),
+        ]]
+        widths = _compute_column_widths(columns, rows, 9072)
+        self.assertEqual(sum(widths), 9072)
+        # Long description column gets wider allocation than short numeric column with long header.
+        self.assertGreater(widths[3], widths[1])
+        self.assertGreaterEqual(min(widths), 900)

@@ -22,6 +22,45 @@ REPORT_NAMES = {
     "overseas_assessment": "出海研判报告",
 }
 
+def _display_width(text: str) -> float:
+    return sum(1.0 if ord(ch) < 128 else 1.9 for ch in text.strip())
+
+
+def _compute_column_widths(columns: list[str], rows: list[list[m.Fact]], total_twips: int) -> list[int]:
+    count = len(columns)
+    if count == 0:
+        return []
+    weights: list[float] = []
+    for index, title in enumerate(columns):
+        header_w = _display_width(title)
+        if rows:
+            cell_ws = [_display_width(row[index].text) for row in rows]
+            body_avg = sum(cell_ws) / len(cell_ws)
+            body_ref = min(max(cell_ws), body_avg * 1.4)
+            # Let verbose headers wrap to 2 lines instead of starving long-text columns.
+            header_ref = min(header_w, max(body_ref * 1.45, 13.0))
+            raw = max(8.0, header_ref, body_ref)
+        else:
+            raw = max(8.0, header_w)
+        weights.append(raw ** 0.72)
+    min_col = min(total_twips // count, int(1.65 * 567))
+    remaining = max(0, total_twips - min_col * count)
+    weight_sum = sum(weights) or 1.0
+    widths = [min_col + int(remaining * (w / weight_sum)) for w in weights]
+    widths[-1] += total_twips - sum(widths)
+    return widths
+
+
+def _set_cell_width_dxa(cell, width_twips: int) -> None:
+    tc_pr = cell._tc.get_or_add_tcPr()
+    for existing in tc_pr.findall(qn("w:tcW")):
+        tc_pr.remove(existing)
+    tc_w = OxmlElement("w:tcW")
+    tc_w.set(qn("w:w"), str(width_twips))
+    tc_w.set(qn("w:type"), "dxa")
+    tc_pr.append(tc_w)
+
+
 def _error(code, message):
     return ServiceError(m.ErrorInfo(code=code, message=message, retryable=False, details={}))
 
@@ -125,10 +164,31 @@ def render_docx(snapshot: m.ReportDocument, *, asset_resolver: AssetResolver | N
                 table = document.add_table(rows=1, cols=len(block.columns))
                 table.style = "Table Grid"
                 table.autofit = False
-                widths = [max(4, min(24, len(title))) for title in block.columns]
-                total = sum(widths)
-                for column, weight in zip(table.columns, widths, strict=True):
-                    column.width = Cm(16 * weight / total)
+                section = document.sections[-1]
+                content_width = section.page_width - section.left_margin - section.right_margin
+                total_twips = int(round(content_width / 635))
+                col_twips = _compute_column_widths(block.columns, block.rows, total_twips)
+                tbl_pr = table._tbl.tblPr
+                for tag in ("w:tblW", "w:tblLayout"):
+                    for existing in tbl_pr.findall(qn(tag)):
+                        tbl_pr.remove(existing)
+                tbl_w = OxmlElement("w:tblW")
+                tbl_w.set(qn("w:w"), str(total_twips))
+                tbl_w.set(qn("w:type"), "dxa")
+                tbl_pr.append(tbl_w)
+                tbl_layout = OxmlElement("w:tblLayout")
+                tbl_layout.set(qn("w:type"), "fixed")
+                tbl_pr.append(tbl_layout)
+                tbl_grid = table._tbl.tblGrid
+                if tbl_grid is not None:
+                    for existing in list(tbl_grid):
+                        tbl_grid.remove(existing)
+                    for width_twips in col_twips:
+                        grid_col = OxmlElement("w:gridCol")
+                        grid_col.set(qn("w:w"), str(width_twips))
+                        tbl_grid.append(grid_col)
+                for column, width_twips in zip(table.columns, col_twips, strict=True):
+                    column.width = Pt(width_twips / 20)
                 borders = OxmlElement("w:tblBorders")
                 for edge in ("top", "left", "bottom", "right", "insideH", "insideV"):
                     border = OxmlElement("w:" + edge)
@@ -136,31 +196,44 @@ def render_docx(snapshot: m.ReportDocument, *, asset_resolver: AssetResolver | N
                     border.set(qn("w:sz"), "4")
                     border.set(qn("w:color"), "D4DEE5")
                     borders.append(border)
-                table._tbl.tblPr.append(borders)
+                tbl_pr.append(borders)
+                wide_table = len(block.columns) >= 6
                 margins = OxmlElement("w:tblCellMar")
                 for edge in ("top", "bottom", "left", "right"):
                     margin = OxmlElement("w:" + edge)
-                    margin.set(qn("w:w"), "90" if edge in ("top","bottom") else "120")
+                    if edge in ("top", "bottom"):
+                        margin.set(qn("w:w"), "80" if wide_table else "90")
+                    else:
+                        margin.set(qn("w:w"), "75" if wide_table else "120")
                     margin.set(qn("w:type"), "dxa")
                     margins.append(margin)
-                table._tbl.tblPr.append(margins)
+                tbl_pr.append(margins)
                 numeric = [all(re.fullmatch(r"[+-]?[0-9][0-9,.]*(?:%|％|\s*[a-zA-Z]+)?|[-—–]", row[i].text.strip()) for row in block.rows)
                            for i in range(len(block.columns))]
 
                 for cell, title in zip(table.rows[0].cells, block.columns, strict=True):
                     cell.text = title
+                header_tr_pr = table.rows[0]._tr.get_or_add_trPr()
                 marker = OxmlElement("w:tblHeader")
                 marker.set(qn("w:val"), "true")
-                table.rows[0]._tr.get_or_add_trPr().append(marker)
+                header_tr_pr.append(marker)
                 for row in block.rows:
                     for cell, fact in zip(table.add_row().cells, row, strict=True):
                         cell.text = fact.text
                         _append_citation(cell.paragraphs[0], citations.markers(fact.evidence_ids,fact.metric_ids))
                 for row_index, row in enumerate(table.rows):
+                    tr_pr = row._tr.get_or_add_trPr()
+                    tr_pr.append(OxmlElement("w:cantSplit"))
                     for index, cell in enumerate(row.cells):
-                        cell.width = table.columns[index].width
+                        _set_cell_width_dxa(cell, col_twips[index])
                         paragraph = cell.paragraphs[0]
                         paragraph.style = "Report Table Header" if row_index == 0 else "Report Table Text"
+                        if row_index == 0:
+                            paragraph.paragraph_format.keep_with_next = True
+                        if wide_table:
+                            for run in paragraph.runs:
+                                if not run.font.superscript:
+                                    run.font.size = Pt(8.5)
                         if numeric[index]:
                             paragraph.alignment = WD_ALIGN_PARAGRAPH.RIGHT
                         if row_index == 0 or row_index % 2 == 0:

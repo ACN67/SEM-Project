@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { api, errorText, idempotentAction } from '../api/client.js'
+import EvidenceGapHint from '../components/EvidenceGapHint.vue'
 import { jobLink, reportLink } from '../stores/navigation.js'
 import { createPoll } from '../stores/poll.js'
 import { formatTime, jobActive, statusLabel } from '../types/workflow.js'
@@ -127,6 +128,8 @@ onUnmounted(() => {
           <div><dt>最近更新</dt><dd>{{ formatTime(job.updated_at) }}</dd></div>
         </dl>
         <p v-if="job.error" class="notice danger" role="alert">{{ job.error.message }}</p>
+        <EvidenceGapHint v-if="job.error?.code === 'MISSING_REQUIRED_EVIDENCE'
+          || job.chapters.some(chapter => chapter.error?.code === 'MISSING_REQUIRED_EVIDENCE')" />
         <p v-if="actionError" class="notice danger" role="alert">{{ actionError }}</p>
         <div v-if="active || (job.status === 'FAILED' && job.error?.retryable)" class="actions">
           <button v-if="active" class="button" :disabled="!!action" @click="run('cancel')">
@@ -160,6 +163,7 @@ onUnmounted(() => {
         <p v-else-if="previewError" class="notice danger" role="alert">{{ previewError }}</p>
         <p v-else-if="!preview?.content">章节内容暂不可用。状态为{{ statusLabel(preview?.status) }}。</p>
         <template v-else>
+          <EvidenceGapHint v-if="preview.content.missing_evidence?.length" />
           <template v-for="block in preview.content.blocks" :key="block.block_id">
             <p v-if="block.type === 'paragraph'" class="report-paragraph">{{ block.text }}</p>
             <div v-else-if="block.type === 'table'" class="table-wrap">

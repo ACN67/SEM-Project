@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from '../src/node_modules/playwright/index.mjs'
 import { createServer } from '../src/node_modules/vite/dist/node/index.js'
 import { contractJson, mockServer } from './mock-server.mjs'
+import { checkKnowledge } from './knowledge-flow.mjs'
 
 let backend
 let vite
@@ -17,7 +18,7 @@ const button = (page, name) => page.getByRole('button', { name, exact: true })
 const allowExport = (page, name) => button(page, '导出 ' + name).isEnabled()
 
 before(async () => {
-  backend = mockServer({ failFirstExport: true, failFirstJob: true, failFirstDownload: true })
+  backend = mockServer({ failFirstExport: true, failFirstJob: true, failFirstDownload: true, ADMIN_CREDENTIAL: 'kb-e2e' })
   backend.listen(0, '127.0.0.1')
   await once(backend, 'listening')
   process.env.SEM_API_TARGET = 'http://127.0.0.1:' + backend.address().port
@@ -91,6 +92,7 @@ test('five report schemas submit the shared examples and support job cancellatio
         await page.getByRole('button', { name: /^ch_market/ }).click()
         await hasText(page, '章节内容暂不可用。状态为进行中。')
         await hasText(page, '模拟任务超时，可重试。')
+        assert.equal(await page.locator('main a[href="#/admin/kb"]').count(), 0)
         const previous = page.url()
         await button(page, '重试任务').click()
         await page.waitForURL((url) => url.href !== previous && url.hash.startsWith('#/jobs/'))
@@ -269,7 +271,7 @@ test('landing navigation, demo source and report creation on desktop and mobile'
       await page.setViewportSize({ width, height: 850 })
       await open(page, '')
       const nav = page.getByRole('navigation', { name: '主导航' })
-      assert.deepEqual(await nav.getByRole('link').allTextContents(), ['演示', '我的报告', '新建报告', '首页'])
+      assert.deepEqual(await nav.getByRole('link').allTextContents(), ['演示', '我的报告', '新建报告', '知识库管理', '首页'])
       assert.equal(await nav.getByRole('link', { name: '首页' }).getAttribute('aria-current'), 'page')
       assert.equal(await page.getByRole('article').count(), 3)
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
@@ -333,6 +335,37 @@ test('quick fill completes every example, clears errors and restores both form d
       await fillExample.click()
       await submitForm(page, cases.find((item) => item.request.report_type === kind).request)
     }
+  } finally {
+    await page.close()
+  }
+})
+
+test('missing evidence links to knowledge management from jobs and chapter gaps', async () => {
+  const page = await browser.newPage()
+  try {
+    const hint = page.locator('main a[href="#/admin/kb"]')
+    const job = contractJson('fixtures/job_detail.json')
+    job.status = 'FAILED'
+    job.error = { code: 'MISSING_REQUIRED_EVIDENCE', message: '缺少必需资料', retryable: false }
+    await page.route('**/api/v1/jobs/j1', route => route.fulfill({ json: job }))
+    await open(page, 'jobs/j1')
+    await hint.waitFor()
+    const report = contractJson('fixtures/report_document.json')
+    report.chapters[0].missing_evidence = [{ question: '销量', reason: '缺少数据', required: true }]
+    await page.route('**/api/v1/reports/report1/versions/v1', route => route.fulfill({ json: report }))
+    await open(page, 'reports/report1/versions/v1')
+    await hasText(page, '证据缺口')
+    await hint.click()
+    await page.getByLabel('管理员凭据').waitFor()
+  } finally {
+    await page.close()
+  }
+})
+
+test('knowledge administrator uploads, curates and reviews documents', async () => {
+  const page = await browser.newPage()
+  try {
+    await checkKnowledge(page, site, 'kb-e2e')
   } finally {
     await page.close()
   }

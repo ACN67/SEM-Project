@@ -42,7 +42,11 @@ const templates = forms.map(([type, file, title]) => ({
   layout_version: '1', input_schema: contractJson('schema/forms/' + file + '.json'),
 }))
 
-export function mockServer({ failFirstExport = false, failFirstJob = false, failFirstDownload = false } = {}) {
+export function mockServer({ failFirstExport = false, failFirstJob = false, failFirstDownload = false, ADMIN_CREDENTIAL } = {}) {
+  const sources = [{ source_id: 'miit', name: '工信部', domain: 'miit.gov.cn', source_type: 'government', enabled: true }]
+  const documents = [{ document_version_id: 'seed', title: '产业资料', ingest_status: 'READY', labels: {} }]
+  const candidates = []
+  let session = false
   const seeded = snapshot(example.spec, 'report1')
   const reports = new Map([['report1', {
     summary: { report_id: 'report1', title: '新能源汽车产业分析（联调样例）', report_type: example.spec.report_type,
@@ -104,9 +108,63 @@ export function mockServer({ failFirstExport = false, failFirstJob = false, fail
     for await (const chunk of req) payload.push(chunk)
     let body
     try {
-      if (payload.length) body = JSON.parse(Buffer.concat(payload))
+      if (req.headers['content-type']?.startsWith('multipart/form-data')) {
+        body = await new Response(Buffer.concat(payload), { headers: req.headers }).formData()
+      } else if (payload.length) body = JSON.parse(Buffer.concat(payload))
     } catch {
       return fail(422, 'VALIDATION_ERROR', '请求必须是有效的 JSON。')
+    }
+    if (group === 'admin' || group === 'documents') {
+      const authenticated = session && req.headers.cookie === 'sem_admin=test'
+      if (req.headers.origin && new URL(req.headers.origin).host !== req.headers.host) return fail(401, 'AUTH_REQUIRED', '来源无效')
+      if (a === 'session') {
+        if (method === 'GET') return send(200, { authenticated })
+        if (method === 'POST' && ADMIN_CREDENTIAL && body.credential === ADMIN_CREDENTIAL) {
+          session = true
+          res.setHeader('Set-Cookie', 'sem_admin=test; Path=/; HttpOnly; SameSite=Strict')
+          return send(204)
+        }
+        if (method === 'DELETE' && authenticated) {
+          session = false
+          return send(204)
+        }
+      }
+      if (!authenticated) return fail(401, 'AUTH_REQUIRED', '需要管理会话')
+      if (sub === 'sources') {
+        if (method === 'PATCH') Object.assign(sources.find(row => row.source_id === b), body)
+        return send(200, { total: sources.length, items: sources })
+      }
+      if (sub === 'prefill' && body.get('file')) return send(200, {
+        title: '光伏月报', publisher: '工信部', published_at: '2025-03-01', industries: ['光伏'], regions: ['中国'],
+      })
+      if (group === 'documents') {
+        documents.unshift({ ...JSON.parse(body.get('metadata')), original_filename: body.get('file').name,
+          labels: JSON.parse(body.get('labels')), document_version_id: 'uploaded', ingest_status: 'QUEUED' })
+        return send(202, documents[0])
+      }
+      if (sub === 'documents') {
+        if (method === 'PATCH') {
+          documents.find(row => row.document_version_id === b).labels = body
+          return send(200, body)
+        }
+        page(documents)
+        documents[0].ingest_status = 'READY'
+        return
+      }
+      if (sub === 'candidates') {
+        const status = url.searchParams.get('status')
+        if (method === 'GET') return page(candidates.filter(row => !status || row.status === status))
+        if (!b) {
+          candidates.unshift({ ...body, candidate_id: 'review', source_domain: new URL(body.source_url).hostname,
+            trust_tier: 'government', status: 'PENDING' })
+          return send(201, candidates[0])
+        }
+        if (action === 'approve' && body.snapshot_from_summary && candidates[0].summary) {
+          candidates[0].status = 'INGESTED'
+          return send(200, candidates[0])
+        }
+      }
+      return missing()
     }
     function idempotent(run) {
       const header = req.headers['idempotency-key']

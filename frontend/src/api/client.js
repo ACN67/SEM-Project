@@ -21,11 +21,12 @@ export class ApiError extends Error {
 
 async function request(path, { method = 'GET', body, key, signal } = {}) {
   const headers = { Accept: 'application/json' }
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  const multipart = body instanceof FormData
+  if (body !== undefined && !multipart) headers['Content-Type'] = 'application/json'
   if (key) headers['Idempotency-Key'] = key
   const response = await fetch(prefix + path, {
     method, headers, signal, credentials: 'same-origin',
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: multipart ? body : JSON.stringify(body),
   })
   if (response.status === 204) return
   const data = await response.json().catch((error) => {
@@ -61,7 +62,41 @@ async function acceptJob(path, options) {
   return result
 }
 
+const session = '/admin/session'
+const kb = '/admin/knowledge'
+const post = (path, body) => request(path, { method: 'POST', body })
+
 export const api = {
+  adminSession: (signal) => request(session, { signal }),
+  adminLogin: (credential) => post(session, { credential }),
+  adminLogout: () => request(session, { method: 'DELETE' }),
+  adminDocuments: (page, signal) => request(kb + '/documents' + pageQuery(page), { signal }),
+  uploadDocument(file, metadata, labels) {
+    const form = new FormData()
+    form.append('file', file)
+    form.append('metadata', JSON.stringify(metadata))
+    if (labels) form.append('labels', JSON.stringify(labels))
+    return post('/documents', form)
+  },
+  updateDocumentLabels: (versionId, body) => request(kb + '/documents/' + id(versionId) + '/labels', { method: 'PATCH', body }),
+  prefillDocument(payload) {
+    if (!payload.file) return post(kb + '/prefill', payload)
+    const form = new FormData()
+    for (const [key, value] of Object.entries(payload)) {
+      if (value != null) form.append(key, value)
+    }
+    return post(kb + '/prefill', form)
+  },
+  captureUrl: (body) => post(kb + '/capture-url', body),
+  adminSources: (signal) => request(kb + '/sources', { signal }),
+  createSource: (body) => post(kb + '/sources', body),
+  updateSource: (sourceId, body) => request(kb + '/sources/' + id(sourceId), { method: 'PATCH', body }),
+  adminCandidates: (status, page, signal) => request(kb + '/candidates' + pageQuery(page)
+    + (status ? '&status=' + id(status) : ''), { signal }),
+  submitCandidate: (body) => post(kb + '/candidates', body),
+  runPatrol: (body) => post(kb + '/patrol', body),
+  approveCandidate: (candidateId, body) => post(kb + '/candidates/' + id(candidateId) + '/approve', body),
+  rejectCandidate: (candidateId) => post(kb + '/candidates/' + id(candidateId) + '/reject'),
   templates: (page, signal) => request('/templates' + pageQuery(page, 100), { signal }),
   template: (templateId, revision, signal) => request(
     '/templates/' + id(templateId) + '/versions/' + id(revision), { signal },

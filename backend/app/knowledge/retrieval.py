@@ -40,7 +40,8 @@ class Retrieval:
                 for field,value in (("entity_ids",metric.entity_id),("indicators",metric.indicator),
                     ("periods",metric.period),("regions",metric.region)):
                     tags[field] = [value] if value else []
-            if industry:
+            # A document label can change after the chunks have been indexed.
+            if industry and "industries" not in tags:
                 tags["industries"] = [industry]
             if filters.as_of and m.Metadata.model_validate_json(metadata).published_at > filters.as_of:
                 continue

@@ -8,6 +8,8 @@ production uses `MySqlStore`, which implements the identical surface on the
 from __future__ import annotations
 
 import json
+from copy import deepcopy
+from . import admin_kb as kb
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -265,6 +267,20 @@ class Store(Protocol):
         self, document_id: str, document_version_id: str
     ) -> m.DocumentRecord | None: ...
 
+    # -- admin knowledge ---------------------------------------------------
+    def get_document_labels(self, document_version_id: str) -> dict: ...
+    def set_document_labels(self, document_version_id: str, labels: dict) -> dict: ...
+    def list_documents_with_labels(self, page: int, limit: int) -> tuple[int, list[dict]]: ...
+    def list_trusted_sources(self) -> list[dict]: ...
+    def get_trusted_source(self, source_id: str) -> dict | None: ...
+    def find_trusted_source_by_domain(self, domain: str) -> dict | None: ...
+    def upsert_trusted_source(self, source: dict) -> dict: ...
+    def update_trusted_source(self, source_id: str, patch: dict) -> dict: ...
+    def list_candidates(self, status=None, page=1, limit=20) -> tuple[int, list[dict]]: ...
+    def get_candidate(self, candidate_id: str) -> dict | None: ...
+    def create_candidate(self, candidate: dict) -> dict: ...
+    def update_candidate(self, candidate_id: str, patch: dict, *, expected=None) -> dict: ...
+
     # -- admin sessions ----------------------------------------------------
     def create_admin_session(self, session_id: str, expires_at: datetime) -> None: ...
     def admin_session_valid(self, session_id: str, now: datetime) -> bool: ...
@@ -295,7 +311,7 @@ def report_busy() -> ServiceError:
     ))
 
 
-class MemoryStore:
+class MemoryStore(kb.SourceLookup):
     """Thread-safe in-memory Store for tests and the zero-config demo.
 
     `connect` mirrors the MySQL constructor so both implementations can be
@@ -304,6 +320,10 @@ class MemoryStore:
 
     def __init__(self, connect=None) -> None:
         self._lock = Lock()
+        self._labels = {}
+        self._document_info = {}
+        self._sources = {s["source_id"]: dict(s, created_at=kb.now()) for s in kb.defaults()}
+        self._candidates = {}
         self._reports: dict[str, ReportRecord] = {}
         self._jobs: dict[str, JobRecord] = {}
         self._versions: dict[str, m.ReportDocument] = {}
@@ -655,10 +675,114 @@ class MemoryStore:
         return found[1]
 
     # -- documents --------------------------------------------------------
-    def seed_document(self, record: m.DocumentRecord) -> None:
+    def seed_document(self, record: m.DocumentRecord, filename=None) -> None:
         """Register a document record directly; used by tests and demos."""
         with self._lock:
             self._documents[record.document_id] = record
+            self._document_info[record.document_version_id] = dict(
+                created_at=kb.now(), original_filename=filename or record.title
+            )
+
+    def get_document_labels(self, document_version_id):
+        with self._lock:
+            return deepcopy(self._labels.get(document_version_id, {}))
+
+    def set_document_labels(self, document_version_id, labels):
+        with self._lock:
+            if document_version_id not in self._document_info:
+                raise kb.missing()
+            self._labels[document_version_id] = deepcopy(labels)
+            return deepcopy(labels)
+
+    def list_documents_with_labels(self, page, limit):
+        with self._lock:
+            rows = list(reversed(self._documents.values()))
+            return len(rows), [
+                dict(
+                    r.model_dump(),
+                    **self._document_info[r.document_version_id],
+                    labels=deepcopy(self._labels.get(r.document_version_id, {})),
+                )
+                for r in rows[(page - 1) * limit : page * limit]
+            ]
+
+    def list_trusted_sources(self):
+        with self._lock:
+            return deepcopy(list(self._sources.values()))
+
+    def get_trusted_source(self, source_id):
+        with self._lock:
+            return deepcopy(self._sources.get(source_id))
+
+    def upsert_trusted_source(self, source):
+        with self._lock:
+            key = source["source_id"]
+            if any(
+                s["domain"] == source["domain"] and k != key
+                for k, s in self._sources.items()
+            ):
+                raise kb.conflict()
+            row = self._sources.setdefault(
+                key,
+                dict(
+                    created_at=kb.now(),
+                    enabled=True,
+                    feed_url=None,
+                    default_industries=[],
+                    default_regions=[],
+                ),
+            )
+            row.update(deepcopy(source))
+            return deepcopy(row)
+
+    def update_trusted_source(self, source_id, patch):
+        with self._lock:
+            if source_id not in self._sources:
+                raise kb.missing()
+            self._sources[source_id].update(deepcopy(patch))
+            return deepcopy(self._sources[source_id])
+
+    def list_candidates(self, status=None, page=1, limit=20):
+        with self._lock:
+            rows = [
+                r
+                for r in reversed(self._candidates.values())
+                if not status or r["status"] == status
+            ]
+            return len(rows), deepcopy(rows[(page - 1) * limit : page * limit])
+
+    def get_candidate(self, candidate_id):
+        with self._lock:
+            return deepcopy(self._candidates.get(candidate_id))
+
+    def create_candidate(self, candidate):
+        with self._lock:
+            for row in self._candidates.values():
+                if row["source_url"] == candidate["source_url"] and row["status"] in (
+                    "PENDING",
+                    "APPROVED",
+                    "INGESTED",
+                ):
+                    return deepcopy(row)
+            row = dict(kb.candidate_row(deepcopy(candidate)), created_at=kb.now())
+            self._candidates[row["candidate_id"]] = row
+            return deepcopy(row)
+
+    def update_candidate(self, candidate_id, patch, *, expected=None):
+        with self._lock:
+            row = self._candidates.get(candidate_id)
+            if not row:
+                raise kb.missing()
+            if expected and row["status"] not in expected:
+                raise kb.conflict()
+            if patch.get("status") in ("PENDING", "APPROVED", "INGESTED") and any(
+                other is not row and other["source_url"] == row["source_url"]
+                and other["status"] in ("PENDING", "APPROVED", "INGESTED")
+                for other in self._candidates.values()
+            ):
+                raise kb.conflict()
+            row.update(deepcopy(patch))
+            return deepcopy(row)
 
     def ready_version_ids(self) -> list[str]:
         with self._lock:

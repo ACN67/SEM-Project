@@ -57,6 +57,39 @@ class StoreMySQLTests(unittest.TestCase):
         self.assertTrue(self.store.reserve_budget(Decimal('60'),Decimal('100')))
         self.assertFalse(MySqlStore(self.connect).reserve_budget(Decimal('50'),Decimal('100')))
 
+    def test_edit_keeps_original_snapshot_after_reopening_store(self):
+        from tempfile import TemporaryDirectory
+        from backend.app.contracts.models import Edit, Fact
+        from backend.app.contracts.validation import check_snapshot
+        from backend.tests.unit.orchestration_helpers import build_stack
+
+        base = _snapshot('edit-r', 'edit-base', 'edit-run')
+        chapter = base.chapters[0]
+        paragraph = chapter.blocks[0]
+        old = Fact(text=paragraph.text, evidence_ids=paragraph.evidence_ids,
+                   metric_ids=paragraph.metric_ids)
+        chapter.fact_candidates = [old]
+        base.facts = [old]
+        self.store.create_report(ReportRecord(
+            report_id=base.report_id, title='edit', report_type=base.spec.report_type,
+            template_id=base.template_ref.template_id, template_version=base.template_ref.version,
+        ), self.now)
+        self.store.save_version(base, make_current=True, now=self.now)
+        with TemporaryDirectory() as root:
+            service = build_stack(Path(root)).orchestration
+            service.store = self.store
+            revised = paragraph.model_copy(update={'text': '修订后的判断是需求趋稳。'})
+            edited = service.edit_chapter(base.report_id, chapter.chapter_id,
+                                         Edit(base_version_id=base.version_id, blocks=[revised]))
+        reopened = MySqlStore(self.connect)
+        self.assertEqual(reopened.get_version(base.report_id, base.version_id), base)
+        document = reopened.get_version(base.report_id, edited.new_version_id)
+        check_snapshot(document)
+        self.assertEqual(document.chapters[0].summary, revised.text)
+        self.assertEqual(document.facts, [old.model_copy(update={'text': revised.text})])
+        self.assertEqual(document.chapters[0].fact_candidates, document.facts)
+        self.assertNotEqual(document.facts_version, base.facts_version)
+
     def test_atomic_idempotency_and_claims(self):
         from concurrent.futures import ThreadPoolExecutor
         from backend.app.database.store import IdempotencyRequest

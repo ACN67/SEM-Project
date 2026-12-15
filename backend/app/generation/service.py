@@ -88,7 +88,15 @@ def _known_gaps(context: m.ChapterInput) -> list[m.Gap]:
 def _validate_output(raw: str, context: m.ChapterInput) -> m.Chapter:
     try:
         chapter = m.Chapter.model_validate_json(raw, strict=True)
-    except (ValidationError, UnicodeError):
+    except ValidationError as exc:
+        raise generation_error(
+            "INVALID_MODEL_OUTPUT", "模型输出不符合章节结构。", retryable=True,
+            errors=[
+                {"path": list(error["loc"]), "type": error["type"]}
+                for error in exc.errors(include_input=False, include_url=False)[:10]
+            ],
+        ) from None
+    except UnicodeError:
         raise generation_error(
             "INVALID_MODEL_OUTPUT", "模型输出不符合章节结构。", retryable=True,
         ) from None

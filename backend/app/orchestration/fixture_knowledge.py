@@ -59,6 +59,11 @@ class W5FixtureKnowledge:
         self.cases = {
             case["case_id"]: case for case in cases_file["cases"]
         }
+        self.evidence_entities: dict[str, set[str]] = {}
+        for metric in self.metric_records.values():
+            if metric.get("entity_id"):
+                for key in metric.get("evidence_keys", []):
+                    self.evidence_entities.setdefault(key, set()).add(metric["entity_id"])
 
     def ingest_document(self, file: Path, metadata: m.Metadata) -> m.IngestAccepted:
         raise ServiceError(
@@ -158,6 +163,9 @@ class W5FixtureKnowledge:
         if case_id in normalized:
             return True
         needle = query.strip().casefold()
+        request = self.cases[case_id]["request"]
+        if needle in (request["industry"].casefold(), request["region"].casefold()):
+            return True
         for key in self.cases[case_id]["evidence_keys"]:
             record = self.evidence_records[key]
             haystack = " ".join(
@@ -171,17 +179,20 @@ class W5FixtureKnowledge:
                 return True
         return False
 
-    @staticmethod
-    def _evidence_in_filters(record: dict, filters: m.Filters) -> bool:
+    def _evidence_in_filters(self, record: dict, filters: m.Filters) -> bool:
         if filters.as_of is not None and record["published_at"]:
             if date.fromisoformat(record["published_at"]) > filters.as_of:
                 return False
-        applies_to = record["applies_to"] or ""
-        if filters.regions and not any(region in applies_to for region in filters.regions):
+        # The reviewed case identifies the research market and industry.
+        # applies_to describes a product, entity or legal scope instead.
+        request = self.cases[record["case_id"]]["request"]
+        if filters.regions and request["region"] not in filters.regions:
             return False
-        if filters.industries and not any(
-            industry in applies_to for industry in filters.industries
-        ):
+        if filters.industries and request["industry"] not in filters.industries:
+            return False
+        if filters.entity_ids and not self.evidence_entities.get(
+            record["evidence_key"], set()
+        ).intersection(filters.entity_ids):
             return False
         return True
 
@@ -265,7 +276,7 @@ class W5FixtureKnowledge:
                    or self.evidence_records[key]["document_version_id"] not in allowed_versions
                    or self.evidence_records[key]["review_status"] != "PASS"
                    or not self._evidence_in_filters(self.evidence_records[key],
-                                                   m.Filters(as_of=filters.as_of, industries=filters.industries))
+                                                   filters)
                    for key in evidence_keys):
                 continue
             indicator = self.contract_indicators[record["indicator"]]

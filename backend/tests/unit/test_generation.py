@@ -308,6 +308,18 @@ class GenerationTests(unittest.TestCase):
             self.assertTrue(error.exception.error.retryable)
         self.assertEqual(self.writer.complete.call_count, len(outputs))
 
+    def test_invalid_table_cell_reports_schema_location_without_model_text(self):
+        self.output["blocks"] = [{
+            "type": "table", "block_id": "comparison",
+            "columns": ["企业"], "rows": [["非结构化单元格"]],
+        }]
+        with self.assertRaises(ServiceError) as error:
+            self.service.generate_chapter(self.context)
+        self.assertEqual(error.exception.error.code, "INVALID_MODEL_OUTPUT")
+        detail = error.exception.error.details["errors"][0]
+        self.assertEqual(detail["path"], ["blocks", 0, "table", "rows", 0, 0])
+        self.assertNotIn("非结构化单元格", str(detail))
+
 
 class ChatCompletionsTests(unittest.TestCase):
     def test_single_request_wire_format_and_rate_limit(self):

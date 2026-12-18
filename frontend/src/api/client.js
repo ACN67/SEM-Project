@@ -64,12 +64,17 @@ async function acceptJob(path, options) {
 
 const session = '/admin/session'
 const kb = '/admin/knowledge'
+const modelConfig = '/admin/model-config'
 const post = (path, body) => request(path, { method: 'POST', body })
 
 export const api = {
   adminSession: (signal) => request(session, { signal }),
   adminLogin: (credential) => post(session, { credential }),
   adminLogout: () => request(session, { method: 'DELETE' }),
+  adminModelConfig: (signal) => request(modelConfig, { signal }),
+  saveAdminModelConfig: (body) => request(modelConfig, { method: 'PUT', body }),
+  resetAdminModelConfig: () => request(modelConfig, { method: 'DELETE' }),
+  testAdminModelConfig: (body = {}) => post(modelConfig + '/test', body),
   adminDocuments: (page, signal) => request(kb + '/documents' + pageQuery(page), { signal }),
   uploadDocument(file, metadata, labels) {
     const form = new FormData()

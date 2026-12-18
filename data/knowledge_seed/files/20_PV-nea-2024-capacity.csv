@@ -1,0 +1,4 @@
+indicator,name,entity_id,period,granularity,region,scope,raw_value,raw_unit,multiplier,unit,currency
+new_capacity,new_capacity,,2023,year,中国,国家能源局统计口径；全国光伏发电新增装机容量,216.88,GW,1,GW,
+new_capacity,new_capacity,,2024,year,中国,国家能源局统计口径；全国光伏发电新增装机容量,277.57,GW,1,GW,
+cumulative_capacity,cumulative_capacity,,2024,year,中国,国家能源局统计口径；全国光伏发电累计装机容量,886.0,GW,1,GW,

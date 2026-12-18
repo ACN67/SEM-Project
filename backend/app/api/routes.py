@@ -16,6 +16,11 @@ from starlette.datastructures import UploadFile as StarletteUploadFile
 from ..knowledge import admin_models as dto
 from ..knowledge.admin_service import AdminKnowledgeService
 from ..knowledge.admin_fetch import too_large
+from ..knowledge.model_config import (
+    ModelConfigTest,
+    ModelConfigUpdate,
+    RuntimeModelConfigManager,
+)
 from ..knowledge.storage import MAX_SIZE, ingest_error
 from ..contracts import models as m
 from ..contracts.services import ServiceError
@@ -27,13 +32,29 @@ SESSION_TTL = timedelta(hours=8)
 class AppServices:
     """Wiring shared by all routes; built in backend.app.main.create_app."""
 
-    def __init__(self, *, store, catalog, knowledge, orchestration, settings, admin_knowledge=None):
+    def __init__(
+        self,
+        *,
+        store,
+        catalog,
+        knowledge,
+        orchestration,
+        settings,
+        admin_knowledge=None,
+        model_config=None,
+    ):
         self.store = store
         self.catalog = catalog
         self.knowledge = knowledge
         self.orchestration = orchestration
         self.settings = settings
         self.admin_knowledge = admin_knowledge or AdminKnowledgeService(store, knowledge)
+        self.model_config = model_config or RuntimeModelConfigManager(
+            runtime_dir=settings.runtime_dir,
+            settings=settings,
+            orchestration=orchestration,
+            admin_knowledge=self.admin_knowledge,
+        )
 
     def now(self) -> datetime:
         return self.orchestration.clock()
@@ -476,6 +497,41 @@ def approve(
 @kb_router.post("/candidates/{candidate_id}/reject")
 def reject(request: Request, candidate_id: str):
     return _services(request).admin_knowledge.reject_candidate(candidate_id)
+
+
+@admin_router.get(
+    "/admin/model-config",
+    dependencies=[Depends(_require_admin), Depends(_check_origin)],
+)
+def get_model_config(request: Request):
+    return _services(request).model_config.get_public_config()
+
+
+@admin_router.put(
+    "/admin/model-config",
+    dependencies=[Depends(_require_admin), Depends(_check_origin)],
+)
+def update_model_config(request: Request, body: ModelConfigUpdate):
+    return _services(request).model_config.update(body)
+
+
+@admin_router.delete(
+    "/admin/model-config",
+    dependencies=[Depends(_require_admin), Depends(_check_origin)],
+)
+def reset_model_config(request: Request):
+    return _services(request).model_config.reset()
+
+
+@admin_router.post(
+    "/admin/model-config/test",
+    dependencies=[Depends(_require_admin), Depends(_check_origin)],
+)
+def test_model_config(
+    request: Request,
+    body: ModelConfigTest = Body(default_factory=ModelConfigTest),
+):
+    return _services(request).model_config.test_connection(body)
 
 
 admin_router.include_router(kb_router)

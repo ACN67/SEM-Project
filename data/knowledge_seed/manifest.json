@@ -1,0 +1,1099 @@
+{
+  "version": "1.0",
+  "description": "SEM-Project 五大产业权威预置知识库（47 份一手资料 + 13 个可信源 + 2 条待审演示候选）",
+  "trusted_sources": [
+    {
+      "source_id": "src_miit",
+      "name": "工信部",
+      "domain": "miit.gov.cn",
+      "source_type": "government",
+      "feed_url": null,
+      "default_industries": [
+        "新能源汽车",
+        "工业和信息化"
+      ],
+      "default_regions": [
+        "中国"
+      ],
+      "enabled": true
+    },
+    {
+      "source_id": "src_ndrc",
+      "name": "国家发改委",
+      "domain": "ndrc.gov.cn",
+      "source_type": "government",
+      "feed_url": null,
+      "default_industries": [
+        "宏观产业",
+        "新能源汽车"
+      ],
+      "default_regions": [
+        "中国"
+      ],
+      "enabled": true
+    },
+    {
+      "source_id": "src_caam",
+      "name": "中国汽车工业协会",
+      "domain": "caam.org.cn",
+      "source_type": "association",
+      "feed_url": null,
+      "default_industries": [
+        "新能源汽车",
+        "汽车"
+      ],
+      "default_regions": [
+        "中国"
+      ],
+      "enabled": true
+    },
+    {
+      "source_id": "src_cninfo",
+      "name": "巨潮资讯网",
+      "domain": "cninfo.com.cn",
+      "source_type": "filing",
+      "feed_url": null,
+      "default_industries": [
+        "新能源汽车",
+        "上市公司年报"
+      ],
+      "default_regions": [
+        "中国"
+      ],
+      "enabled": true
+    },
+    {
+      "source_id": "src_kba",
+      "name": "德国联邦机动车管理局 KBA",
+      "domain": "kba.de",
+      "source_type": "government",
+      "feed_url": null,
+      "default_industries": [
+        "新能源汽车"
+      ],
+      "default_regions": [
+        "德国",
+        "欧洲"
+      ],
+      "enabled": true
+    },
+    {
+      "source_id": "src_gov",
+      "name": "中国政府网",
+      "domain": "gov.cn",
+      "source_type": "government",
+      "feed_url": null,
+      "default_industries": [
+        "新能源汽车",
+        "光伏与储能",
+        "半导体",
+        "人工智能",
+        "低空经济"
+      ],
+      "default_regions": [
+        "中国"
+      ],
+      "enabled": true
+    },
+    {
+      "source_id": "src_stats",
+      "name": "国家统计局",
+      "domain": "stats.gov.cn",
+      "source_type": "government",
+      "feed_url": null,
+      "default_industries": [
+        "新能源汽车",
+        "光伏与储能",
+        "半导体"
+      ],
+      "default_regions": [
+        "中国"
+      ],
+      "enabled": true
+    },
+    {
+      "source_id": "src_nea",
+      "name": "国家能源局",
+      "domain": "nea.gov.cn",
+      "source_type": "government",
+      "feed_url": null,
+      "default_industries": [
+        "光伏与储能"
+      ],
+      "default_regions": [
+        "中国"
+      ],
+      "enabled": true
+    },
+    {
+      "source_id": "src_caac",
+      "name": "中国民用航空局",
+      "domain": "caac.gov.cn",
+      "source_type": "government",
+      "feed_url": null,
+      "default_industries": [
+        "低空经济"
+      ],
+      "default_regions": [
+        "中国"
+      ],
+      "enabled": true
+    },
+    {
+      "source_id": "src_eurlex",
+      "name": "欧盟官方公报 EUR-Lex",
+      "domain": "eur-lex.europa.eu",
+      "source_type": "government",
+      "feed_url": null,
+      "default_industries": [
+        "新能源汽车",
+        "人工智能",
+        "光伏与储能"
+      ],
+      "default_regions": [
+        "欧洲",
+        "德国"
+      ],
+      "enabled": true
+    },
+    {
+      "source_id": "src_bafa",
+      "name": "德国联邦经济与出口管制局 BAFA",
+      "domain": "bafa.de",
+      "source_type": "government",
+      "feed_url": null,
+      "default_industries": [
+        "新能源汽车"
+      ],
+      "default_regions": [
+        "德国",
+        "欧洲"
+      ],
+      "enabled": true
+    },
+    {
+      "source_id": "src_customs",
+      "name": "中华人民共和国海关总署",
+      "domain": "customs.gov.cn",
+      "source_type": "government",
+      "feed_url": null,
+      "default_industries": [
+        "新能源汽车",
+        "光伏与储能",
+        "半导体"
+      ],
+      "default_regions": [
+        "中国"
+      ],
+      "enabled": true
+    },
+    {
+      "source_id": "src_caict",
+      "name": "中国信息通信研究院 CAICT",
+      "domain": "caict.ac.cn",
+      "source_type": "research",
+      "feed_url": null,
+      "default_industries": [
+        "人工智能",
+        "低空经济",
+        "半导体"
+      ],
+      "default_regions": [
+        "中国"
+      ],
+      "enabled": true
+    }
+  ],
+  "documents": [
+    {
+      "file": "files/01_dv_eu_2024_2754_snapshot.docx",
+      "original_filename": "dv_eu_2024_2754_snapshot.docx",
+      "metadata": {
+        "title": "Commission Implementing Regulation (EU) 2024/2754（欧盟对华纯电动汽车反补贴终裁条例摘要）",
+        "publisher": "European Commission",
+        "source_url": "https://eur-lex.europa.eu/legal-content/EN/ALL/?uri=OJ%3AL_202402754",
+        "published_at": "2024-10-29"
+      },
+      "labels": {
+        "industries": [
+          "新能源汽车"
+        ],
+        "regions": [
+          "德国",
+          "欧洲"
+        ]
+      }
+    },
+    {
+      "file": "files/02_dv_eu_2018_858_snapshot.docx",
+      "original_filename": "dv_eu_2018_858_snapshot.docx",
+      "metadata": {
+        "title": "Regulation (EU) 2018/858（欧盟机动车整车型式批准与市场监管条例要点）",
+        "publisher": "European Union",
+        "source_url": "https://eur-lex.europa.eu/eli/reg/2018/858/oj/eng",
+        "published_at": "2018-06-14"
+      },
+      "labels": {
+        "industries": [
+          "新能源汽车"
+        ],
+        "regions": [
+          "德国",
+          "欧洲"
+        ]
+      }
+    },
+    {
+      "file": "files/03_dv_bafa_umweltbonus_snapshot.docx",
+      "original_filename": "dv_bafa_umweltbonus_snapshot.docx",
+      "metadata": {
+        "title": "Ende des Umweltbonus（德国联邦经济与出口管制局 BAFA 停止电动车购置补贴公告）",
+        "publisher": "Bundesamt für Wirtschaft und Ausfuhrkontrolle (BAFA)",
+        "source_url": "https://www.bafa.de/SharedDocs/Kurzmeldungen/DE/Energie/Elektromobilitaet/20231216_foerderende.html",
+        "published_at": "2023-12-16"
+      },
+      "labels": {
+        "industries": [
+          "新能源汽车"
+        ],
+        "regions": [
+          "德国",
+          "欧洲"
+        ]
+      }
+    },
+    {
+      "file": "files/04_dv_kba_2024_bev_snapshot.docx",
+      "original_filename": "dv_kba_2024_bev_snapshot.docx",
+      "metadata": {
+        "title": "Fahrzeugzulassungen im Dezember 2024 - Jahresbilanz（德国 KBA 2024年纯电动乘用车注册量公报）",
+        "publisher": "Kraftfahrt-Bundesamt (KBA)",
+        "source_url": "https://www.kba.de/SharedDocs/Downloads/DE/Pressemitteilungen/2025/pm_01_2025_fahrzeugzulassungen_12_2024.pdf?__blob=publicationFile&v=5",
+        "published_at": "2025-01-06"
+      },
+      "labels": {
+        "industries": [
+          "新能源汽车"
+        ],
+        "regions": [
+          "德国",
+          "欧洲"
+        ]
+      }
+    },
+    {
+      "file": "files/05_002594_比亚迪_2024_annual_p1_20.pdf",
+      "original_filename": "002594_比亚迪_2024_annual_p1_20.pdf",
+      "metadata": {
+        "title": "比亚迪2024年年度报告（核心披露节选）",
+        "publisher": "比亚迪（巨潮资讯网披露）",
+        "source_url": "https://static.cninfo.com.cn/finalpage/2025-03-25/1222881496.PDF",
+        "published_at": "2025-03-25"
+      },
+      "labels": {
+        "industries": [
+          "新能源汽车"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/06_600104_上汽集团_2024_annual_p1_20.pdf",
+      "original_filename": "600104_上汽集团_2024_annual_p1_20.pdf",
+      "metadata": {
+        "title": "上汽集团2024年年度报告（核心披露节选）",
+        "publisher": "上汽集团（巨潮资讯网披露）",
+        "source_url": "https://static.cninfo.com.cn/finalpage/2025-04-30/1223418977.PDF",
+        "published_at": "2025-04-30"
+      },
+      "labels": {
+        "industries": [
+          "新能源汽车"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/07_300750_宁德时代_2024_annual_p1_20.pdf",
+      "original_filename": "300750_宁德时代_2024_annual_p1_20.pdf",
+      "metadata": {
+        "title": "宁德时代2024年年度报告（核心披露节选）",
+        "publisher": "宁德时代（巨潮资讯网披露）",
+        "source_url": "https://static.cninfo.com.cn/finalpage/2025-03-15/1222806982.PDF",
+        "published_at": "2025-03-15"
+      },
+      "labels": {
+        "industries": [
+          "新能源汽车"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/08_601012_隆基绿能_2024_annual_p1_20.pdf",
+      "original_filename": "601012_隆基绿能_2024_annual_p1_20.pdf",
+      "metadata": {
+        "title": "隆基绿能2024年年度报告（核心披露节选）",
+        "publisher": "隆基绿能（巨潮资讯网披露）",
+        "source_url": "https://static.cninfo.com.cn/finalpage/2025-05-07/1223477802.PDF",
+        "published_at": "2025-05-07"
+      },
+      "labels": {
+        "industries": [
+          "光伏与储能"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/09_300274_阳光电源_2024_annual_p1_20.pdf",
+      "original_filename": "300274_阳光电源_2024_annual_p1_20.pdf",
+      "metadata": {
+        "title": "阳光电源2024年年度报告（核心披露节选）",
+        "publisher": "阳光电源（巨潮资讯网披露）",
+        "source_url": "https://static.cninfo.com.cn/finalpage/2025-04-26/1223308299.PDF",
+        "published_at": "2025-04-26"
+      },
+      "labels": {
+        "industries": [
+          "光伏与储能"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/10_688981_中芯国际_2024_annual_p1_20.pdf",
+      "original_filename": "688981_中芯国际_2024_annual_p1_20.pdf",
+      "metadata": {
+        "title": "中芯国际2024年年度报告（核心披露节选）",
+        "publisher": "中芯国际（巨潮资讯网披露）",
+        "source_url": "https://static.cninfo.com.cn/finalpage/2025-03-28/1222924320.PDF",
+        "published_at": "2025-03-28"
+      },
+      "labels": {
+        "industries": [
+          "半导体"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/11_002371_北方华创_2024_annual_p1_20.pdf",
+      "original_filename": "002371_北方华创_2024_annual_p1_20.pdf",
+      "metadata": {
+        "title": "北方华创2024年年度报告（核心披露节选）",
+        "publisher": "北方华创（巨潮资讯网披露）",
+        "source_url": "https://static.cninfo.com.cn/finalpage/2025-04-26/1223309278.PDF",
+        "published_at": "2025-04-26"
+      },
+      "labels": {
+        "industries": [
+          "半导体"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/12_002230_科大讯飞_2024_annual_p1_20.pdf",
+      "original_filename": "002230_科大讯飞_2024_annual_p1_20.pdf",
+      "metadata": {
+        "title": "科大讯飞2024年年度报告（核心披露节选）",
+        "publisher": "科大讯飞（巨潮资讯网披露）",
+        "source_url": "https://static.cninfo.com.cn/finalpage/2025-04-22/1223191180.PDF",
+        "published_at": "2025-04-22"
+      },
+      "labels": {
+        "industries": [
+          "人工智能"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/13_002415_海康威视_2024_annual_p1_20.pdf",
+      "original_filename": "002415_海康威视_2024_annual_p1_20.pdf",
+      "metadata": {
+        "title": "海康威视2024年年度报告（核心披露节选）",
+        "publisher": "海康威视（巨潮资讯网披露）",
+        "source_url": "https://static.cninfo.com.cn/finalpage/2025-04-19/1223153152.PDF",
+        "published_at": "2025-04-19"
+      },
+      "labels": {
+        "industries": [
+          "人工智能"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/14_002085_万丰奥威_2024_annual_p1_20.pdf",
+      "original_filename": "002085_万丰奥威_2024_annual_p1_20.pdf",
+      "metadata": {
+        "title": "万丰奥威2024年年度报告（核心披露节选）",
+        "publisher": "万丰奥威（巨潮资讯网披露）",
+        "source_url": "https://static.cninfo.com.cn/finalpage/2025-04-29/1223381130.PDF",
+        "published_at": "2025-04-29"
+      },
+      "labels": {
+        "industries": [
+          "低空经济"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/15_688070_纵横股份_2024_annual_p1_20.pdf",
+      "original_filename": "688070_纵横股份_2024_annual_p1_20.pdf",
+      "metadata": {
+        "title": "纵横股份2024年年度报告（核心披露节选）",
+        "publisher": "纵横股份（巨潮资讯网披露）",
+        "source_url": "https://static.cninfo.com.cn/finalpage/2025-04-18/1223128738.PDF",
+        "published_at": "2025-04-18"
+      },
+      "labels": {
+        "industries": [
+          "低空经济"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/16_R01-transcribed.csv",
+      "original_filename": "R01-transcribed.csv",
+      "metadata": {
+        "title": "中国新能源汽车年度销量指标表（2022–2024）",
+        "publisher": "工信部 / 中汽协统计口径",
+        "source_url": "https://www.miit.gov.cn/gxsj/tjfx/zbgy/qc/art/2025/art_a8895b6aa6d449e2861d027b0d85a2dd.html",
+        "published_at": "2025-01-13"
+      },
+      "labels": {
+        "industries": [
+          "新能源汽车"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/17_R02-transcribed.csv",
+      "original_filename": "R02-transcribed.csv",
+      "metadata": {
+        "title": "比亚迪与上汽集团研发投入对比指标表（2023–2024）",
+        "publisher": "比亚迪 / 上汽集团年报合并口径",
+        "source_url": "https://static.cninfo.com.cn/finalpage/2025-03-25/1222881496.PDF",
+        "published_at": "2025-04-30"
+      },
+      "labels": {
+        "industries": [
+          "新能源汽车"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/18_R03-transcribed.csv",
+      "original_filename": "R03-transcribed.csv",
+      "metadata": {
+        "title": "中国新能源汽车季度销量指标表（2023Q1–2024Q4）",
+        "publisher": "工信部 / 中汽协季度统计口径",
+        "source_url": "https://www.miit.gov.cn/gxsj/tjfx/zbgy/qc/art/2025/art_a8895b6aa6d449e2861d027b0d85a2dd.html",
+        "published_at": "2025-01-13"
+      },
+      "labels": {
+        "industries": [
+          "新能源汽车"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/19_R05-kba-germany-bev.csv",
+      "original_filename": "R05-kba-germany-bev.csv",
+      "metadata": {
+        "title": "德国纯电动乘用车（BEV）年度新注册量指标表（2023–2024）",
+        "publisher": "德国联邦机动车管理局 KBA",
+        "source_url": "https://www.kba.de/SharedDocs/Downloads/DE/Pressemitteilungen/2025/pm_01_2025_fahrzeugzulassungen_12_2024.pdf?__blob=publicationFile&v=5",
+        "published_at": "2025-01-06"
+      },
+      "labels": {
+        "industries": [
+          "新能源汽车"
+        ],
+        "regions": [
+          "德国",
+          "欧洲"
+        ]
+      }
+    },
+    {
+      "file": "files/20_PV-nea-2024-capacity.csv",
+      "original_filename": "PV-nea-2024-capacity.csv",
+      "metadata": {
+        "title": "中国光伏发电装机容量年度指标表（2023–2024）",
+        "publisher": "国家能源局",
+        "source_url": "https://www.nea.gov.cn/",
+        "published_at": "2025-01-21"
+      },
+      "labels": {
+        "industries": [
+          "光伏与储能"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/21_policy_01_新能源汽车产业发展规划_2021_2035年.docx",
+      "original_filename": "policy_01_新能源汽车产业发展规划_2021_2035年_.docx",
+      "metadata": {
+        "title": "新能源汽车产业发展规划（2021—2035年）",
+        "publisher": "国务院办公厅",
+        "source_url": "https://www.gov.cn/zhengce/content/2020-11/02/content_5556716.htm",
+        "published_at": "2020-11-02"
+      },
+      "labels": {
+        "industries": [
+          "新能源汽车"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/22_policy_02_智能网联新能源汽车产业发展_十五五_规划.docx",
+      "original_filename": "policy_02_智能网联新能源汽车产业发展_十五五_规划.docx",
+      "metadata": {
+        "title": "智能网联新能源汽车产业发展“十五五”规划",
+        "publisher": "工业和信息化部等九部门",
+        "source_url": "https://www.gov.cn/zhengce/zhengceku/202609/content_7080845.htm",
+        "published_at": "2026-09-12"
+      },
+      "labels": {
+        "industries": [
+          "新能源汽车"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/23_policy_03_关于调整节能汽车_新能源汽车车船税优惠政策的公告.docx",
+      "original_filename": "policy_03_关于调整节能汽车_新能源汽车车船税优惠政策的公告.docx",
+      "metadata": {
+        "title": "关于调整节能汽车、新能源汽车车船税优惠政策的公告",
+        "publisher": "财政部 税务总局 工业和信息化部",
+        "source_url": "https://www.gov.cn/zhengce/zhengceku/202607/content_7074231.htm",
+        "published_at": "2026-07-03"
+      },
+      "labels": {
+        "industries": [
+          "新能源汽车"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/24_policy_04_关于2026_2027年度乘用车企业平均燃料消耗量与新能源汽车积分管理有关事项的.docx",
+      "original_filename": "policy_04_关于2026_2027年度乘用车企业平均燃料消耗量与新能源汽车积分管理有关事项的.docx",
+      "metadata": {
+        "title": "关于2026—2027年度乘用车企业平均燃料消耗量与新能源汽车积分管理有关事项的通知",
+        "publisher": "工业和信息化部",
+        "source_url": "https://www.gov.cn/zhengce/zhengceku/202511/content_7047809.htm",
+        "published_at": "2025-11-11"
+      },
+      "labels": {
+        "industries": [
+          "新能源汽车"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/25_policy_05_2022年12月汽车工业经济运行情况.docx",
+      "original_filename": "policy_05_2022年12月汽车工业经济运行情况.docx",
+      "metadata": {
+        "title": "2022年12月汽车工业经济运行情况",
+        "publisher": "中华人民共和国工业和信息化部",
+        "source_url": "https://www.miit.gov.cn/gxsj/tjfx/zbgy/qc/art/2023/art_610c626d34b8424c9c1077ac5e5a40fe.html",
+        "published_at": "2023-01-12"
+      },
+      "labels": {
+        "industries": [
+          "新能源汽车"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/26_policy_06_2023年12月汽车工业经济运行情况.docx",
+      "original_filename": "policy_06_2023年12月汽车工业经济运行情况.docx",
+      "metadata": {
+        "title": "2023年12月汽车工业经济运行情况",
+        "publisher": "中华人民共和国工业和信息化部",
+        "source_url": "https://www.miit.gov.cn/gxsj/tjfx/zbgy/qc/art/2024/art_37d2fedbbeca43a4a98338f1c81cdb00.html",
+        "published_at": "2024-01-11"
+      },
+      "labels": {
+        "industries": [
+          "新能源汽车"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/27_policy_07_2024年12月汽车工业经济运行情况.docx",
+      "original_filename": "policy_07_2024年12月汽车工业经济运行情况.docx",
+      "metadata": {
+        "title": "2024年12月汽车工业经济运行情况",
+        "publisher": "中华人民共和国工业和信息化部",
+        "source_url": "https://www.miit.gov.cn/gxsj/tjfx/zbgy/qc/art/2025/art_a8895b6aa6d449e2861d027b0d85a2dd.html",
+        "published_at": "2025-01-13"
+      },
+      "labels": {
+        "industries": [
+          "新能源汽车"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/28_policy_08_2024年3月汽车工业经济运行情况.docx",
+      "original_filename": "policy_08_2024年3月汽车工业经济运行情况.docx",
+      "metadata": {
+        "title": "2024年3月汽车工业经济运行情况",
+        "publisher": "中华人民共和国工业和信息化部",
+        "source_url": "https://www.miit.gov.cn/gxsj/tjfx/zbgy/qc/art/2024/art_44af73fb960c4b0087ba49c16b0dfcb3.html",
+        "published_at": "2024-04-10"
+      },
+      "labels": {
+        "industries": [
+          "新能源汽车"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/29_policy_09_2024年9月汽车工业经济运行情况.docx",
+      "original_filename": "policy_09_2024年9月汽车工业经济运行情况.docx",
+      "metadata": {
+        "title": "2024年9月汽车工业经济运行情况",
+        "publisher": "中华人民共和国工业和信息化部",
+        "source_url": "https://www.miit.gov.cn/gxsj/tjfx/zbgy/qc/art/2024/art_be025f4f66ef42d78af0d4622e07eebb.html",
+        "published_at": "2024-10-12"
+      },
+      "labels": {
+        "industries": [
+          "新能源汽车"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/30_policy_10_关于印发_十五五_新型储能实施方案_的通知.docx",
+      "original_filename": "policy_10_关于印发_十五五_新型储能实施方案_的通知.docx",
+      "metadata": {
+        "title": "关于印发《“十五五”新型储能实施方案》的通知",
+        "publisher": "国家发展改革委 国家能源局",
+        "source_url": "https://www.gov.cn/zhengce/zhengceku/202611/content_7085997.htm",
+        "published_at": "2026-11-13"
+      },
+      "labels": {
+        "industries": [
+          "光伏与储能"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/31_policy_11_关于印发_新型储能规模化建设专项行动方案_2025_2027年_的通知.docx",
+      "original_filename": "policy_11_关于印发_新型储能规模化建设专项行动方案_2025_2027年_的通知.docx",
+      "metadata": {
+        "title": "关于印发《新型储能规模化建设专项行动方案(2025—2027年)》的通知",
+        "publisher": "国家发展改革委 国家能源局",
+        "source_url": "https://www.gov.cn/zhengce/zhengceku/202509/content_7040296.htm",
+        "published_at": "2025-09-12"
+      },
+      "labels": {
+        "industries": [
+          "光伏与储能"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/32_policy_12_工业和信息化部等八部门关于印发_新型储能制造业高质量发展行动方案_的通知.docx",
+      "original_filename": "policy_12_工业和信息化部等八部门关于印发_新型储能制造业高质量发展行动方案_的通知.docx",
+      "metadata": {
+        "title": "工业和信息化部等八部门关于印发《新型储能制造业高质量发展行动方案》的通知",
+        "publisher": "工业和信息化部等八部门",
+        "source_url": "https://www.gov.cn/zhengce/zhengceku/202502/content_7004135.htm",
+        "published_at": "2025-02-17"
+      },
+      "labels": {
+        "industries": [
+          "光伏与储能"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/33_policy_13_国务院关于印发_2024_2025年节能降碳行动方案_的通知.docx",
+      "original_filename": "policy_13_国务院关于印发_2024_2025年节能降碳行动方案_的通知.docx",
+      "metadata": {
+        "title": "国务院关于印发《2024—2025年节能降碳行动方案》的通知",
+        "publisher": "国务院",
+        "source_url": "https://www.gov.cn/zhengce/zhengceku/202405/content_6954323.htm",
+        "published_at": "2024-05-29"
+      },
+      "labels": {
+        "industries": [
+          "光伏与储能",
+          "新能源汽车"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/34_policy_14_两部门关于印发_电子信息制造业发展_十五五_规划_的通知.docx",
+      "original_filename": "policy_14_两部门关于印发_电子信息制造业发展_十五五_规划_的通知.docx",
+      "metadata": {
+        "title": "两部门关于印发《电子信息制造业发展“十五五”规划》的通知",
+        "publisher": "工业和信息化部 国家发展改革委",
+        "source_url": "https://www.gov.cn/zhengce/zhengceku/202609/content_7081160.htm",
+        "published_at": "2026-09-15"
+      },
+      "labels": {
+        "industries": [
+          "半导体"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/35_policy_15_两部门关于印发_电子信息制造业2025_2026年稳增长行动方案_的通知.docx",
+      "original_filename": "policy_15_两部门关于印发_电子信息制造业2025_2026年稳增长行动方案_的通知.docx",
+      "metadata": {
+        "title": "两部门关于印发《电子信息制造业2025－2026年稳增长行动方案》的通知",
+        "publisher": "工业和信息化部 市场监督管理总局",
+        "source_url": "https://www.gov.cn/zhengce/zhengceku/202509/content_7039199.htm",
+        "published_at": "2025-09-04"
+      },
+      "labels": {
+        "industries": [
+          "半导体"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/36_policy_16_电子信息制造业数字化转型实施方案.docx",
+      "original_filename": "policy_16_电子信息制造业数字化转型实施方案.docx",
+      "metadata": {
+        "title": "电子信息制造业数字化转型实施方案",
+        "publisher": "工业和信息化部 国家发展改革委 国家数据局",
+        "source_url": "https://www.gov.cn/zhengce/zhengceku/202505/content_7025606.htm",
+        "published_at": "2025-05-28"
+      },
+      "labels": {
+        "industries": [
+          "半导体",
+          "人工智能"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/37_policy_17_关于做好2025年享受税收优惠政策的集成电路企业或项目_软件企业清单制定工作的通.docx",
+      "original_filename": "policy_17_关于做好2025年享受税收优惠政策的集成电路企业或项目_软件企业清单制定工作的通.docx",
+      "metadata": {
+        "title": "关于做好2025年享受税收优惠政策的集成电路企业或项目、软件企业清单制定工作的通知",
+        "publisher": "国家发展改革委等五部门",
+        "source_url": "https://www.gov.cn/zhengce/zhengceku/202504/content_7016929.htm",
+        "published_at": "2025-04-02"
+      },
+      "labels": {
+        "industries": [
+          "半导体"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/38_policy_18_关于提高集成电路和工业母机企业研发费用加计扣除比例的公告.docx",
+      "original_filename": "policy_18_关于提高集成电路和工业母机企业研发费用加计扣除比例的公告.docx",
+      "metadata": {
+        "title": "关于提高集成电路和工业母机企业研发费用加计扣除比例的公告",
+        "publisher": "财政部 税务总局 国家发展改革委 工业和信息化部",
+        "source_url": "https://www.gov.cn/zhengce/zhengceku/202309/content_6905802.htm",
+        "published_at": "2023-09-23"
+      },
+      "labels": {
+        "industries": [
+          "半导体"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/39_policy_19_工业和信息化部办公厅关于开展_智赋万企_人工智能赋能中小企业全国行活动的通知.docx",
+      "original_filename": "policy_19_工业和信息化部办公厅关于开展_智赋万企_人工智能赋能中小企业全国行活动的通知.docx",
+      "metadata": {
+        "title": "工业和信息化部办公厅关于开展“智赋万企”人工智能赋能中小企业全国行活动的通知",
+        "publisher": "工业和信息化部办公厅",
+        "source_url": "https://www.gov.cn/zhengce/zhengceku/202612/content_7087890.htm",
+        "published_at": "2026-12-02"
+      },
+      "labels": {
+        "industries": [
+          "人工智能"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/40_policy_20_住房城乡建设部等9部门关于实施_人工智能_城市治理_行动的意见.docx",
+      "original_filename": "policy_20_住房城乡建设部等9部门关于实施_人工智能_城市治理_行动的意见.docx",
+      "metadata": {
+        "title": "住房城乡建设部等9部门关于实施“人工智能+城市治理”行动的意见",
+        "publisher": "住房城乡建设部等9部门",
+        "source_url": "https://www.gov.cn/zhengce/zhengceku/202612/content_7087865.htm",
+        "published_at": "2026-12-02"
+      },
+      "labels": {
+        "industries": [
+          "人工智能"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/41_policy_21_中小企业人工智能应用参考读本_2026年版.docx",
+      "original_filename": "policy_21_中小企业人工智能应用参考读本_2026年版_.docx",
+      "metadata": {
+        "title": "中小企业人工智能应用参考读本（2026年版）",
+        "publisher": "工业和信息化部中小企业局",
+        "source_url": "https://www.gov.cn/zhengce/zhengceku/202612/content_7087894.htm",
+        "published_at": "2026-12-02"
+      },
+      "labels": {
+        "industries": [
+          "人工智能"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/42_policy_22_国务院办公厅关于适应人工智能技术发展助力构建就业友好型发展方式的意见.docx",
+      "original_filename": "policy_22_国务院办公厅关于适应人工智能技术发展助力构建就业友好型发展方式的意见.docx",
+      "metadata": {
+        "title": "国务院办公厅关于适应人工智能技术发展助力构建就业友好型发展方式的意见",
+        "publisher": "国务院办公厅",
+        "source_url": "https://www.gov.cn/zhengce/zhengceku/202610/content_7084108.htm",
+        "published_at": "2026-10-23"
+      },
+      "labels": {
+        "industries": [
+          "人工智能"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/43_policy_23_四部门关于印发_通用航空装备创新应用实施方案_2024-2030年_的通知.docx",
+      "original_filename": "policy_23_四部门关于印发_通用航空装备创新应用实施方案_2024-2030年_的通知.docx",
+      "metadata": {
+        "title": "四部门关于印发《通用航空装备创新应用实施方案（2024-2030年）》的通知",
+        "publisher": "工业和信息化部 科技部 财政部 中国民航局",
+        "source_url": "https://www.gov.cn/zhengce/zhengceku/202403/content_6942115.htm",
+        "published_at": "2024-03-28"
+      },
+      "labels": {
+        "industries": [
+          "低空经济"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/44_policy_24_市场监管总局等部门关于印发_低空经济标准体系建设指南_2025年版_的通知.docx",
+      "original_filename": "policy_24_市场监管总局等部门关于印发_低空经济标准体系建设指南_2025年版_的通知.docx",
+      "metadata": {
+        "title": "市场监管总局等部门关于印发《低空经济标准体系建设指南（2025年版）》的通知",
+        "publisher": "市场监管总局等",
+        "source_url": "https://www.gov.cn/zhengce/zhengceku/202602/content_7056835.htm",
+        "published_at": "2026-02-02"
+      },
+      "labels": {
+        "industries": [
+          "低空经济"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/45_policy_25_国家发展改革委关于印发_低空经济及其核心产业统计分类_试行_的通知.docx",
+      "original_filename": "policy_25_国家发展改革委关于印发_低空经济及其核心产业统计分类_试行_的通知.docx",
+      "metadata": {
+        "title": "国家发展改革委关于印发《低空经济及其核心产业统计分类（试行）》的通知",
+        "publisher": "国家发展改革委",
+        "source_url": "https://www.gov.cn/zhengce/zhengceku/202512/content_7052866.htm",
+        "published_at": "2025-12-26"
+      },
+      "labels": {
+        "industries": [
+          "低空经济"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/46_policy_26_商务部办公厅等8单位关于推进企业出海服务_高效办成一件事_的通知.docx",
+      "original_filename": "policy_26_商务部办公厅等8单位关于推进企业出海服务_高效办成一件事_的通知.docx",
+      "metadata": {
+        "title": "商务部办公厅等8单位关于推进企业出海服务“高效办成一件事”的通知",
+        "publisher": "商务部办公厅等8单位",
+        "source_url": "https://www.gov.cn/zhengce/zhengceku/202612/content_7088186.htm",
+        "published_at": "2026-12-08"
+      },
+      "labels": {
+        "industries": [
+          "新能源汽车",
+          "光伏与储能",
+          "半导体",
+          "人工智能"
+        ],
+        "regions": [
+          "中国",
+          "德国",
+          "欧洲"
+        ]
+      }
+    },
+    {
+      "file": "files/47_IC-miit-2024-output.csv",
+      "original_filename": "IC-miit-2024-output.csv",
+      "metadata": {
+        "title": "中国集成电路年度产量指标表（2023–2024）",
+        "publisher": "工业和信息化部 / 国家统计局",
+        "source_url": "https://www.miit.gov.cn/",
+        "published_at": "2025-01-24"
+      },
+      "labels": {
+        "industries": [
+          "半导体"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    }
+  ],
+  "pending_candidates": [
+    {
+      "source_url": "https://www.gov.cn/zhengce/zhengceku/202610/content_7083901.htm",
+      "title": "国家知识产权局 海关总署关于强化知识产权协同保护的意见",
+      "publisher": "国家知识产权局 海关总署",
+      "published_at": "2026-10-21",
+      "summary": "强化跨境贸易与高端制造企业出海知识产权海关协同保护，支撑半导体、新能源汽车与人工智能企业海外合规。",
+      "suggested_industries": [
+        "半导体",
+        "新能源汽车",
+        "人工智能"
+      ],
+      "suggested_regions": [
+        "中国",
+        "欧洲"
+      ]
+    },
+    {
+      "source_url": "https://www.gov.cn/zhengce/zhengceku/202408/content_6966080.htm",
+      "title": "国务院办公厅关于印发《加快构建碳排放双控制度体系工作方案》的通知",
+      "publisher": "国务院办公厅",
+      "published_at": "2024-08-02",
+      "summary": "明确碳排放双控制度体系建设路线图，对新能源、光伏储能与制造业绿色低碳转型具有重要约束与引导作用。",
+      "suggested_industries": [
+        "光伏与储能",
+        "新能源汽车"
+      ],
+      "suggested_regions": [
+        "中国"
+      ]
+    }
+  ]
+}

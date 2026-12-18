@@ -6,12 +6,13 @@ import { labelsFrom, tagFields } from '../types/knowledge.js'
 import KbIntake from './KbIntake.vue'
 import KbCandidates from './KbCandidates.vue'
 import KbSources from './KbSources.vue'
+import KbModelConfig from './KbModelConfig.vue'
 import KbTags from './KbTags.vue'
 import KbTagFields from './KbTagFields.vue'
 import KbPager from './KbPager.vue'
 
 const emit = defineEmits(['leave'])
-const tabs = ['资料库与入库', '巡检待审池', '可信源白名单']
+const tabs = ['资料库与入库', '巡检待审池', '可信源白名单', '模型与 API 配置']
 const tab = ref(0)
 const busy = ref(false)
 const error = ref('')
@@ -138,5 +139,6 @@ onUnmounted(() => {
     <KbCandidates v-show="tab === 1" :run="run" :signal="signal" @pending="pending = $event"
       @accepted="loadDocuments()" />
     <KbSources v-show="tab === 2" :items="sources" :run="run" :reload="loadSources" />
+    <KbModelConfig v-show="tab === 3" :run="run" :signal="signal" />
   </fieldset>
 </template>

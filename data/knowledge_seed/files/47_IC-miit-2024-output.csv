@@ -1,0 +1,3 @@
+indicator,name,entity_id,period,granularity,region,scope,raw_value,raw_unit,multiplier,unit,currency
+ic_output,ic_output,,2023,year,中国,工信部与国家统计局口径；全国规模以上集成电路产量,3514.4,亿块,1,亿块,
+ic_output,ic_output,,2024,year,中国,工信部与国家统计局口径；全国规模以上集成电路产量,4514.0,亿块,1,亿块,

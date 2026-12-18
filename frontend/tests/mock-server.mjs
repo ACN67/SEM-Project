@@ -130,6 +130,18 @@ export function mockServer({ failFirstExport = false, failFirstJob = false, fail
         }
       }
       if (!authenticated) return fail(401, 'AUTH_REQUIRED', '需要管理会话')
+      if (a === 'model-config') {
+        if (sub === 'test' && method === 'POST') {
+          return send(200, { ok: true, model_name: body?.model_name || 'deepseek-flash', latency_ms: 42, message: '连接成功（42 ms），模型返回：OK' })
+        }
+        if (method === 'PUT') {
+          return send(200, { source: 'runtime', configured: true, base_url: body.base_url, model_name: body.model_name, reasoning_effort: body.reasoning_effort ?? null, timeout_seconds: body.timeout_seconds ?? 120, api_key_configured: true, api_key_masked: 'sk-t****9999' })
+        }
+        if (method === 'DELETE') {
+          return send(200, { source: 'demo', configured: false, base_url: '', model_name: '', reasoning_effort: null, timeout_seconds: 60, api_key_configured: false, api_key_masked: '' })
+        }
+        return send(200, { source: 'demo', configured: false, base_url: '', model_name: '', reasoning_effort: null, timeout_seconds: 60, api_key_configured: false, api_key_masked: '' })
+      }
       if (sub === 'sources') {
         if (method === 'PATCH') Object.assign(sources.find(row => row.source_id === b), body)
         return send(200, { total: sources.length, items: sources })

@@ -1,0 +1,3 @@
+indicator,name,entity_id,period,granularity,region,scope,raw_value,raw_unit,multiplier,unit,currency
+bev_registrations,bev_registrations,,2023,year,德国,德国联邦机动车管理局KBA FZ10口径；纯电动乘用车新注册量,524219,辆,1,辆,
+bev_registrations,bev_registrations,,2024,year,德国,德国联邦机动车管理局KBA FZ10口径；纯电动乘用车新注册量,380609,辆,1,辆,

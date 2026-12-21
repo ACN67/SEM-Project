@@ -1,0 +1,4 @@
+indicator,name,entity_id,period,granularity,region,scope,raw_value,raw_unit,multiplier,unit,currency
+sales,sales,,2022,year,中国,国家能源局口径；全国光伏发电年度新增装机容量,87.41,GW,1,GW,
+sales,sales,,2023,year,中国,国家能源局口径；全国光伏发电年度新增装机容量,216.30,GW,1,GW,
+sales,sales,,2024,year,中国,国家能源局口径；全国光伏发电年度新增装机容量,277.17,GW,1,GW,

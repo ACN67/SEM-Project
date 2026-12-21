@@ -1,9 +1,11 @@
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
-import { api } from '../api/client.js'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { api, errorText } from '../api/client.js'
 
 const props = defineProps({ run: Function, signal: Object })
 const current = ref(null)
+const loading = ref(true)
+const loadError = ref('')
 const testResult = ref(null)
 const form = reactive({
   base_url: '',
@@ -19,6 +21,24 @@ const sourceLabels = {
   demo: '演示模式（未配置外部模型）',
 }
 
+function urlOrigin(value) {
+  try {
+    const parsed = new URL((value || '').trim())
+    return parsed.origin.toLowerCase()
+  } catch {
+    return ''
+  }
+}
+
+const originChanged = computed(() => {
+  if (!current.value?.api_key_configured || !current.value?.base_url) return false
+  const next = urlOrigin(form.base_url)
+  const prev = urlOrigin(current.value.base_url)
+  return Boolean(next && prev && next !== prev)
+})
+
+const keyRequired = computed(() => !current.value?.api_key_configured || originChanged.value)
+
 function applyConfig(data) {
   current.value = data
   form.base_url = data.base_url || 'https://api.deepseek.com/v1'
@@ -28,9 +48,24 @@ function applyConfig(data) {
   form.timeout_seconds = data.timeout_seconds || 120
 }
 
-function load() {
-  return api.adminModelConfig(props.signal).then(applyConfig)
+async function load() {
+  loading.value = true
+  loadError.value = ''
+  try {
+    applyConfig(await api.adminModelConfig(props.signal))
+  } catch (cause) {
+    if (!props.signal?.aborted) loadError.value = errorText(cause)
+  } finally {
+    loading.value = false
+  }
 }
+
+watch(
+  () => [form.base_url, form.model_name, form.api_key, form.reasoning_effort, form.timeout_seconds],
+  () => {
+    testResult.value = null
+  },
+)
 
 function buildPayload(includeOptionalEmptyKey = false) {
   const payload = {
@@ -48,6 +83,7 @@ function buildPayload(includeOptionalEmptyKey = false) {
 }
 
 function save() {
+  if (loading.value || loadError.value) return
   testResult.value = null
   props.run(async () => {
     const updated = await api.saveAdminModelConfig(buildPayload())
@@ -56,6 +92,7 @@ function save() {
 }
 
 function testConnection() {
+  if (loading.value || loadError.value) return
   testResult.value = null
   props.run(async () => {
     testResult.value = await api.testAdminModelConfig(buildPayload(true))
@@ -63,6 +100,7 @@ function testConnection() {
 }
 
 function resetToEnv() {
+  if (loading.value || loadError.value) return
   testResult.value = null
   props.run(async () => {
     const updated = await api.resetAdminModelConfig()
@@ -71,7 +109,7 @@ function resetToEnv() {
 }
 
 onMounted(() => {
-  load().catch(() => {})
+  load()
 })
 </script>
 
@@ -87,7 +125,18 @@ onMounted(() => {
       </span>
     </div>
 
-    <form class="panel-body kb-stack" @submit.prevent="save">
+    <div v-if="loading" class="panel-body">
+      <p class="muted">正在读取模型配置…</p>
+    </div>
+
+    <div v-else-if="loadError" class="panel-body kb-stack">
+      <p role="alert" class="notice danger">{{ loadError }}</p>
+      <div class="actions">
+        <button class="button" type="button" @click="load">重试加载</button>
+      </div>
+    </div>
+
+    <form v-else class="panel-body kb-stack" @submit.prevent="save">
       <div class="kb-intake">
         <label>
           API 请求地址（OpenAI 兼容）
@@ -116,9 +165,10 @@ onMounted(() => {
             v-model="form.api_key"
             type="password"
             autocomplete="off"
-            :required="!current?.api_key_configured"
-            :placeholder="current?.api_key_configured ? `已配置（${current.api_key_masked}），留空保持不变` : '请输入 API Key（如 sk-...）'"
+            :required="keyRequired"
+            :placeholder="originChanged ? '已更换服务地址，请重新填写新供应商的 API Key' : (current?.api_key_configured ? `已配置（${current.api_key_masked}），留空保持不变` : '请输入 API Key（如 sk-...）')"
           >
+          <small v-if="originChanged" class="problem">更换 API 服务地址后需重新填写对应供应商的 API Key，不会转发旧密钥。</small>
         </label>
 
         <label>

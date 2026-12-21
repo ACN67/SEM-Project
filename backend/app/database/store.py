@@ -259,6 +259,7 @@ class Store(Protocol):
     # -- documents (read-only views over knowledge tables) ----------------
     def ready_version_ids(self) -> list[str]: ...
     def queued_ingest_version_ids(self) -> list[str]: ...
+    def has_active_jobs(self) -> bool: ...
     def list_documents(
         self, page: int, limit: int
     ) -> tuple[int, list[m.DocumentRecord]]: ...
@@ -475,6 +476,13 @@ class MemoryStore(kb.SourceLookup):
             return sorted(
                 record.document_version_id for record in self._documents.values()
                 if record.ingest_status == "QUEUED"
+            )
+
+    def has_active_jobs(self) -> bool:
+        with self._lock:
+            return any(
+                record.status in ("QUEUED", "RUNNING")
+                for record in self._jobs.values()
             )
 
     def update_chapter(self, job_id: str, chapter_id: str, *, status=None,

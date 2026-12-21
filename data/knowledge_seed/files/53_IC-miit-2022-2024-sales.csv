@@ -1,0 +1,4 @@
+indicator,name,entity_id,period,granularity,region,scope,raw_value,raw_unit,multiplier,unit,currency
+sales,sales,,2022,year,中国,工信部与国家统计局口径；全国规模以上集成电路年度产量,3241.9,亿块,1,亿块,
+sales,sales,,2023,year,中国,工信部与国家统计局口径；全国规模以上集成电路年度产量,3514.4,亿块,1,亿块,
+sales,sales,,2024,year,中国,工信部与国家统计局口径；全国规模以上集成电路年度产量,4514.2,亿块,1,亿块,

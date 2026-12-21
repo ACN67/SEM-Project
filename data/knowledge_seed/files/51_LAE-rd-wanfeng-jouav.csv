@@ -1,0 +1,5 @@
+indicator,name,entity_id,period,granularity,region,scope,raw_value,raw_unit,multiplier,unit,currency
+rd_investment,rd_investment,万丰奥威,2023,year,中国,万丰奥威2024年报p.18合并口径；研发费用,495697109.28,元,1,元,CNY
+rd_investment,rd_investment,万丰奥威,2024,year,中国,万丰奥威2024年报p.18合并口径；研发费用,461106512.58,元,1,元,CNY
+rd_investment,rd_investment,纵横股份,2023,year,中国,纵横股份2024年报p.26合并口径；研发投入合计,72659962.35,元,1,元,CNY
+rd_investment,rd_investment,纵横股份,2024,year,中国,纵横股份2024年报p.26合并口径；研发投入合计,92440032.86,元,1,元,CNY

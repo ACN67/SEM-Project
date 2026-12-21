@@ -83,6 +83,13 @@ def _number_label(value: Decimal) -> str:
     if value == 0:
         return "0"
     # Axis labels are presentation values; the chart points retain full precision.
+    abs_val = abs(value)
+    if Decimal("1000") <= abs_val < Decimal("1e12"):
+        quant = value.quantize(Decimal("1")) if value == value.to_integral_value() else value.quantize(Decimal("0.1"))
+        text = f"{quant:,f}"
+        if "." in text:
+            text = text.rstrip("0").rstrip(".")
+        return text
     text = format(value, ".5g")
     mantissa, separator, exponent = text.partition("e")
     if "." in mantissa:

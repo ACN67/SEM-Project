@@ -20,7 +20,9 @@ async function authenticate(login) {
       authenticated.value = (await api.adminSession(controller.signal)).authenticated
     }
   } catch (cause) {
-    error.value = cause.status === 401 ? '管理员凭据无效，请核对后重试。' : errorText(cause)
+    error.value = cause.status === 401
+      ? (cause.message?.includes('来源') ? cause.message : '管理员凭据无效，请核对后重试。')
+      : errorText(cause)
   } finally {
     credential.value = ''
     busy.value = false

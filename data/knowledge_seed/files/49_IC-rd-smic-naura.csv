@@ -1,0 +1,5 @@
+indicator,name,entity_id,period,granularity,region,scope,raw_value,raw_unit,multiplier,unit,currency
+rd_investment,rd_investment,中芯国际,2023,year,中国,中芯国际2024年报p.120合并利润表；研发费用（原表单位千元折算） ,4991551000.00,元,1,元,CNY
+rd_investment,rd_investment,中芯国际,2024,year,中国,中芯国际2024年报p.120合并利润表；研发费用（原表单位千元折算） ,5447122000.00,元,1,元,CNY
+rd_investment,rd_investment,北方华创,2023,year,中国,北方华创2024年报p.30合并口径；研发费用,2475304060.27,元,1,元,CNY
+rd_investment,rd_investment,北方华创,2024,year,中国,北方华创2024年报p.30合并口径；研发费用,3669454817.56,元,1,元,CNY

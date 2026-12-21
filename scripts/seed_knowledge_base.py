@@ -25,12 +25,20 @@ MIGRATIONS_DIR = ROOT / "backend" / "migrations"
 def load_dotenv(path: Path) -> None:
     if not path.exists():
         return
-    for raw in path.read_text(encoding="utf-8").splitlines():
-        line = raw.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        key, value = line.split("=", 1)
-        os.environ.setdefault(key.strip(), value.strip())
+    try:
+        from dotenv import load_dotenv as _dotenv_load
+
+        _dotenv_load(path, override=False)
+    except ImportError:
+        for raw in path.read_text(encoding="utf-8").splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            cleaned = value.strip()
+            if len(cleaned) >= 2 and cleaned[0] == cleaned[-1] and cleaned[0] in ("'", '"'):
+                cleaned = cleaned[1:-1]
+            os.environ.setdefault(key.strip(), cleaned)
 
 
 def apply_migrations(connect) -> None:

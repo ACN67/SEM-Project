@@ -426,6 +426,13 @@ class MySqlStore(kb.SourceLookup):
             )
             return [row["document_version_id"] for row in cursor.fetchall()]
 
+    def has_active_jobs(self) -> bool:
+        with self._connect() as connection, connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT 1 FROM jobs WHERE status IN ('QUEUED', 'RUNNING') LIMIT 1"
+            )
+            return cursor.fetchone() is not None
+
     # -- versions ---------------------------------------------------------
     def save_version(self, document: m.ReportDocument, *, make_current: bool, now: datetime,
                      base_version_id: str | None = None) -> None:

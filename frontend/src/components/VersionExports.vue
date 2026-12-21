@@ -84,7 +84,16 @@ async function download(format) {
     link.click()
     setTimeout(() => URL.revokeObjectURL(url), 30000)
   } catch (error) {
-    if (mounted) entry.downloadError = errorText(error)
+    if (mounted) {
+      if (error?.status === 404 || error?.code === 'RESOURCE_NOT_FOUND' || error?.code === 'EXPORT_NOT_FOUND') {
+        remember(format, null)
+        entry.accepted = null
+        entry.item = null
+        entry.error = '导出文件已失效或被清理，请点击重新导出。'
+      } else {
+        entry.downloadError = errorText(error)
+      }
+    }
   } finally {
     entry.downloading = false
   }

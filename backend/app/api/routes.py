@@ -54,6 +54,7 @@ class AppServices:
             settings=settings,
             orchestration=orchestration,
             admin_knowledge=self.admin_knowledge,
+            store=store,
         )
 
     def now(self) -> datetime:
@@ -101,7 +102,10 @@ def create_admin_session(request: Request, login: m.Login) -> Response:
     services = _services(request)
     _check_origin(request)
     expected = services.settings.admin_credential
-    if not expected or not hmac.compare_digest(login.credential, expected):
+    if not expected or not hmac.compare_digest(
+        login.credential.encode("utf-8"),
+        expected.encode("utf-8"),
+    ):
         raise ServiceError(m.ErrorInfo(
             code="AUTH_REQUIRED", message="管理凭据无效。", retryable=False, details={},
         ))

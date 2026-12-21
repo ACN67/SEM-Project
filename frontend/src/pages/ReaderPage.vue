@@ -145,6 +145,25 @@ async function rewrite(scope) {
     rewriting.value = ''
   }
 }
+function staleUpstreams(id) {
+  const entry = chapters.value.find((item) => item.task.chapter_id === id)
+  if (!entry || !document.value) return []
+  const staleSet = new Set(document.value.stale_chapter_ids)
+  const visited = new Set()
+  const stack = [...entry.task.depends_on]
+  const blocking = []
+  while (stack.length) {
+    const depId = stack.pop()
+    if (visited.has(depId)) continue
+    visited.add(depId)
+    const dep = chapters.value.find((item) => item.task.chapter_id === depId)
+    if (!dep) continue
+    if (staleSet.has(depId)) blocking.push(dep.task.title)
+    for (const parent of dep.task.depends_on) stack.push(parent)
+  }
+  return blocking
+}
+const blockingUpstreams = computed(() => staleUpstreams(chapterId.value))
 function hasStaleDependents(id) {
   const affected = new Set([id])
   for (const source of affected) {
@@ -225,7 +244,9 @@ onUnmounted(() => {
         <h2>{{ selected?.task.title || '报告正文' }}</h2>
         <div v-if="selected && current && !editing" class="actions chapter-actions">
           <button v-if="editable" class="button" :disabled="!!rewriting" @click="startEdit">编辑章节</button>
-          <button v-if="editable" class="button" :disabled="!!rewriting" @click="rewrite('chapter')">
+          <button v-if="editable" class="button" :disabled="!!rewriting || blockingUpstreams.length > 0"
+            :title="blockingUpstreams.length ? '请先重写过期上游章节：' + blockingUpstreams.join('、') : undefined"
+            @click="rewrite('chapter')">
             {{ rewriting === 'chapter' ? '正在提交…' : '重写本章' }}
           </button>
           <button v-if="hasStaleDependents(chapterId)" class="button" :disabled="!!rewriting" @click="rewrite('dependents')">
@@ -234,7 +255,10 @@ onUnmounted(() => {
         </div>
       </div>
       <div class="panel-body">
-        <p v-if="stale" class="notice warning">本章依赖的内容已更新，请重写本章或从其前置章节发起下游更新。</p>
+        <p v-if="blockingUpstreams.length" class="notice warning">
+          上游章节（{{ blockingUpstreams.join('、') }}）已过期，请先重写上游章节或从上游发起「更新过期下游章」，再更新本章。
+        </p>
+        <p v-else-if="stale" class="notice warning">本章依赖的内容已更新，请重写本章或从其前置章节发起下游更新。</p>
         <div v-if="rewriteError" class="notice danger" role="alert">
           <p>{{ rewriteError.message }}</p>
           <a v-if="conflictLink(rewriteError)" :href="conflictLink(rewriteError)">查看最新版本 →</a>

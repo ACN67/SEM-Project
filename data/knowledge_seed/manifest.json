@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "description": "SEM-Project 五大产业权威预置知识库（47 份一手资料 + 13 个可信源 + 2 条待审演示候选）",
+  "description": "SEM-Project 五大产业权威预置知识库（53 份一手资料含全行业研发/规模指标 + 13 个可信源 + 2 条待审演示候选）",
   "trusted_sources": [
     {
       "source_id": "src_miit",
@@ -1053,6 +1053,114 @@
         "publisher": "工业和信息化部 / 国家统计局",
         "source_url": "https://www.miit.gov.cn/",
         "published_at": "2025-01-24"
+      },
+      "labels": {
+        "industries": [
+          "半导体"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/48_PV-rd-longi-sungrow.csv",
+      "original_filename": "48_PV-rd-longi-sungrow.csv",
+      "metadata": {
+        "title": "隆基绿能与阳光电源研发投入对比指标表（2023–2024）",
+        "publisher": "隆基绿能 / 阳光电源2024年年度报告",
+        "published_at": "2025-05-07",
+        "source_url": "https://static.cninfo.com.cn/finalpage/2025-05-07/1223477802.PDF"
+      },
+      "labels": {
+        "industries": [
+          "光伏与储能"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/49_IC-rd-smic-naura.csv",
+      "original_filename": "49_IC-rd-smic-naura.csv",
+      "metadata": {
+        "title": "中芯国际与北方华创研发投入对比指标表（2023–2024）",
+        "publisher": "中芯国际 / 北方华创2024年年度报告",
+        "published_at": "2025-04-26",
+        "source_url": "https://static.cninfo.com.cn/finalpage/2025-03-28/1222924320.PDF"
+      },
+      "labels": {
+        "industries": [
+          "半导体"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/50_AI-rd-iflytek-hikvision.csv",
+      "original_filename": "50_AI-rd-iflytek-hikvision.csv",
+      "metadata": {
+        "title": "科大讯飞与海康威视研发投入对比指标表（2023–2024）",
+        "publisher": "科大讯飞 / 海康威视2024年年度报告",
+        "published_at": "2025-04-22",
+        "source_url": "https://static.cninfo.com.cn/finalpage/2025-04-22/1223191180.PDF"
+      },
+      "labels": {
+        "industries": [
+          "人工智能"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/51_LAE-rd-wanfeng-jouav.csv",
+      "original_filename": "51_LAE-rd-wanfeng-jouav.csv",
+      "metadata": {
+        "title": "万丰奥威与纵横股份研发投入对比指标表（2023–2024）",
+        "publisher": "万丰奥威 / 纵横股份2024年年度报告",
+        "published_at": "2025-04-29",
+        "source_url": "https://static.cninfo.com.cn/finalpage/2025-04-29/1223381130.PDF"
+      },
+      "labels": {
+        "industries": [
+          "低空经济"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/52_PV-nea-2022-2024-sales.csv",
+      "original_filename": "52_PV-nea-2022-2024-sales.csv",
+      "metadata": {
+        "title": "中国光伏发电年度新增装机规模指标表（2022–2024）",
+        "publisher": "国家能源局",
+        "published_at": "2025-01-21",
+        "source_url": "https://www.nea.gov.cn/"
+      },
+      "labels": {
+        "industries": [
+          "光伏与储能"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/53_IC-miit-2022-2024-sales.csv",
+      "original_filename": "53_IC-miit-2022-2024-sales.csv",
+      "metadata": {
+        "title": "中国集成电路年度产量规模指标表（2022–2024）",
+        "publisher": "工业和信息化部 / 国家统计局",
+        "published_at": "2025-01-24",
+        "source_url": "https://www.miit.gov.cn/"
       },
       "labels": {
         "industries": [

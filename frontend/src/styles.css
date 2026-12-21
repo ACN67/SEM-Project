@@ -103,7 +103,8 @@ small, .muted { color: var(--muted); }
 .empty { padding: 32px 22px; text-align: center; color: var(--muted); }
 .empty h3 + p, .empty h2 + p { margin-top: 6px; }
 .notice { padding: 11px 13px; border: 1px solid; border-radius: 8px; margin: 0 0 14px; overflow-wrap: anywhere; }
-.notice.danger { border-inline-start-width: 4px; color: var(--accent-strong); background: var(--accent-soft); border-color: var(--accent-line); border-inline-start-color: var(--accent-strong); }
+.notice.danger { border-inline-start-width: 4px; color: #9a2b2b; background: #fdf3f2; border-color: #ebc2be; border-inline-start-color: #c0392b; }
+.notice.success { border-inline-start-width: 4px; color: #1d5c3a; background: #f1f9f4; border-color: #b7dfc6; border-inline-start-color: #217a4b; }
 .notice.warning { border-inline-start: 3px dashed; color: var(--ink); background: var(--tint); border-color: var(--line); border-inline-start-color: var(--accent); }
 .notice .button, .notice .actions, .problem .button { margin-top: 7px; }
 .notice ul { margin: 6px 0 0; padding-inline-start: 1.25em; }

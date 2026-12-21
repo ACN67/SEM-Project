@@ -1,0 +1,5 @@
+indicator,name,entity_id,period,granularity,region,scope,raw_value,raw_unit,multiplier,unit,currency
+rd_investment,rd_investment,科大讯飞,2023,year,中国,科大讯飞2024年报p.36合并口径；研发费用,3481185262.99,元,1,元,CNY
+rd_investment,rd_investment,科大讯飞,2024,year,中国,科大讯飞2024年报p.36合并口径；研发费用,3891601383.59,元,1,元,CNY
+rd_investment,rd_investment,海康威视,2023,year,中国,海康威视2024年报p.94合并口径；研发投入金额,11392948404.47,元,1,元,CNY
+rd_investment,rd_investment,海康威视,2024,year,中国,海康威视2024年报p.94合并口径；研发投入金额,11864013392.27,元,1,元,CNY

@@ -32,9 +32,22 @@ const draftKey = (template) => JSON.stringify([template.template_id, template.ve
 const year = new Date().getFullYear()
 const years = Array.from({ length: 21 }, (_, index) => String(year - index))
 const suggestionLabels = { byd: '比亚迪（byd）', saic: '上汽集团（saic）', sales: '销量' }
+const industryCompanies = {
+  新能源汽车: ['byd', 'saic'],
+  光伏与储能: ['隆基绿能', '阳光电源'],
+  半导体: ['中芯国际', '北方华创'],
+  人工智能: ['科大讯飞', '海康威视'],
+  低空经济: ['万丰奥威', '纵横股份'],
+}
 
 function suggestions(field) {
   if (field.pointer.startsWith('/period/')) return years
+  if (field.pointer === '/industry') return Object.keys(industryCompanies)
+  if (field.pointer === '/companies') {
+    const selected = String(values.value['/industry'] || '').trim()
+    if (selected && industryCompanies[selected]) return industryCompanies[selected]
+    if (selected && selected !== example.value?.fields['/industry']) return []
+  }
   const value = example.value?.fields[field.pointer]
   return value == null ? [] : [].concat(value)
 }
@@ -158,6 +171,20 @@ async function submit() {
   }
 }
 watch([type, templateId], loadDetail)
+watch(
+  () => values.value['/industry'],
+  (nextIndustry, prevIndustry) => {
+    if (!nextIndustry || nextIndustry === prevIndustry) return
+    const exampleIndustry = example.value?.fields['/industry']
+    const exampleCompanies = example.value?.fields['/companies']
+    if (exampleIndustry && nextIndustry !== exampleIndustry && Array.isArray(exampleCompanies)) {
+      const current = lines('/companies')
+      if (current.length === exampleCompanies.length && current.every((item, i) => item === exampleCompanies[i])) {
+        values.value['/companies'] = ''
+      }
+    }
+  },
+)
 onMounted(loadTemplates)
 onUnmounted(() => {
   mounted = false

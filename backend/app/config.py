@@ -64,7 +64,7 @@ class Settings:
             budget_cny=_decimal(source.get("BUDGET_CNY"), Decimal("100.00")),
             per_call_reserve_cny=_decimal(source.get("PER_CALL_RESERVE_CNY"), Decimal("0.10")),
             chapter_concurrency=int(source.get("CHAPTER_CONCURRENCY", "2")),
-            top_k=int(source.get("RETRIEVAL_TOP_K") or "10"),
+            top_k=int(source.get("RETRIEVAL_TOP_K") or "15"),
             libreoffice_bin=Path(libreoffice_bin) if libreoffice_bin else None,
             pdf_convert_timeout_seconds=float(source.get("PDF_CONVERT_TIMEOUT_SECONDS", "90.0")),
             model_reasoning_effort=(source.get("MODEL_REASONING_EFFORT") or "").strip() or None,

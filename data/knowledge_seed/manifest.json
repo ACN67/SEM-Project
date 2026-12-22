@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "description": "SEM-Project 五大产业权威预置知识库（53 份一手资料含全行业研发/规模指标 + 13 个可信源 + 2 条待审演示候选）",
+  "description": "SEM-Project 五大产业权威预置知识库（55 份一手资料含全行业研发/规模/渗透率/出口与龙头销量指标 + 13 个可信源 + 2 条待审演示候选）",
   "trusted_sources": [
     {
       "source_id": "src_miit",
@@ -1165,6 +1165,42 @@
       "labels": {
         "industries": [
           "半导体"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/54_NEV-2021-penetration-and-exports.csv",
+      "original_filename": "54_NEV-2021-penetration-and-exports.csv",
+      "metadata": {
+        "title": "中国新能源汽车2021基期销量、渗透率及出口量指标表（2021–2024）",
+        "publisher": "工业和信息化部 / 中国汽车工业协会",
+        "published_at": "2025-01-13",
+        "source_url": "https://www.miit.gov.cn/gxsj/tjfx/zbgy/qc/art/2025/art_a8895b6aa6d449e2861d027b0d85a2dd.html"
+      },
+      "labels": {
+        "industries": [
+          "新能源汽车"
+        ],
+        "regions": [
+          "中国"
+        ]
+      }
+    },
+    {
+      "file": "files/55_NEV-oem-sales-byd-saic.csv",
+      "original_filename": "55_NEV-oem-sales-byd-saic.csv",
+      "metadata": {
+        "title": "比亚迪与上汽集团新能源汽车年度销量对比指标表（2023–2024）",
+        "publisher": "比亚迪 / 上汽集团2024年年度报告",
+        "published_at": "2025-04-30",
+        "source_url": "https://static.cninfo.com.cn/finalpage/2025-03-25/1222881496.PDF"
+      },
+      "labels": {
+        "industries": [
+          "新能源汽车"
         ],
         "regions": [
           "中国"

@@ -59,7 +59,20 @@ class Citations:
         sources = list(evidence_ids)
         for metric in metric_ids:
             sources.extend(self._metric_sources[metric])
-        return "".join(f"[{self.numbers.setdefault(e,len(self.numbers)+1)}]" for e in dict.fromkeys(sources))
+        # Assign in citation order, then display sorted runs of three or more as ranges.
+        numbers = sorted(self.numbers.setdefault(e, len(self.numbers) + 1) for e in dict.fromkeys(sources))
+        parts = []
+        start = 0
+        while start < len(numbers):
+            end = start
+            while end + 1 < len(numbers) and numbers[end + 1] == numbers[end] + 1:
+                end += 1
+            if end - start >= 2:
+                parts.append(f"{numbers[start]}–{numbers[end]}")
+            else:
+                parts.extend(map(str, numbers[start:end + 1]))
+            start = end + 1
+        return f"[{','.join(parts)}]" if parts else ""
 
     def entries(self):
         for evidence_id, number in self.numbers.items():

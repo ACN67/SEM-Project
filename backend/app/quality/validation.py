@@ -6,7 +6,7 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import re
 
 from ..contracts import models as m
-from .common import format_percent, make_issue, metric_decimal, sort_issues
+from .common import make_issue, metric_decimal, sort_issues
 
 CHAPTER_RULES = ("structure", "sources", "metrics", "charts")
 REPORT_RULES = (*CHAPTER_RULES, "dependencies", "freshness")
@@ -107,10 +107,21 @@ def _same_rounded(left: Decimal, right: Decimal) -> bool:
     )
 
 
+def _parse_percent_decimals(text: str) -> list[Decimal]:
+    values: list[Decimal] = []
+    for raw in re.findall(r"(-?\d+(?:\.\d+)?)%", text.replace(",", "")):
+        try:
+            values.append(Decimal(raw))
+        except InvalidOperation:
+            continue
+    return values
+
+
 def _check_paragraph_numbers(
     chapter: m.Chapter,
     paragraph: m.Paragraph,
     metric_map: dict[str, m.Metric],
+    evidence_map: dict[str, m.Evidence] | None = None,
 ) -> list[m.Issue]:
     issues: list[m.Issue] = []
     linked = [metric_map[item] for item in paragraph.metric_ids if item in metric_map]
@@ -121,16 +132,27 @@ def _check_paragraph_numbers(
     ]
     percent_tokens = re.findall(r"-?\d+(?:\.\d+)?%", paragraph.text.replace(",", ""))
     if percent_tokens and percent_metrics:
-        expected = {
-            format_percent(metric).removesuffix("%")
+        expected_values = [
+            val
             for metric in percent_metrics
-            if metric_decimal(metric) is not None
-        }
-        mismatched = [
-            token
-            for token in percent_tokens
-            if token.removesuffix("%") not in expected
+            if (val := metric_decimal(metric)) is not None
         ]
+        evidence_percent_values: list[Decimal] = []
+        if evidence_map:
+            for ev_id in paragraph.evidence_ids:
+                ev = evidence_map.get(ev_id)
+                if ev is not None and ev.excerpt:
+                    evidence_percent_values.extend(_parse_percent_decimals(ev.excerpt))
+        allowed_values = expected_values + evidence_percent_values
+        mismatched: list[str] = []
+        for token in percent_tokens:
+            try:
+                actual = Decimal(token.removesuffix("%"))
+            except InvalidOperation:
+                mismatched.append(token)
+                continue
+            if not any(_same_rounded(actual, exp) for exp in allowed_values):
+                mismatched.append(token)
         if mismatched:
             issues.append(
                 make_issue(
@@ -417,7 +439,7 @@ def _chapter_issues(
                     )
                 )
         if isinstance(block, m.Paragraph):
-            issues.extend(_check_paragraph_numbers(chapter, block, metric_map))
+            issues.extend(_check_paragraph_numbers(chapter, block, metric_map, evidence_map))
         elif isinstance(block, m.Table):
             issues.extend(_check_table_numbers(chapter, block, metric_map))
 

@@ -126,6 +126,22 @@ class ChapterValidationTests(unittest.TestCase):
         self.assertIn("METRIC_VALUE_MISMATCH", codes)
         self.assertIn("METRIC_PERIOD_MISMATCH", codes)
 
+    def test_one_decimal_percent_metric_and_evidence_percent_pass(self):
+        pen = metric("m_pen", value="40.9", unit="%")
+        ev = evidence().model_copy(update={"excerpt": "规划提出2025年新能源新车销量占比达到20%左右。"})
+        ok_chapter = chapter(
+            blocks=[
+                paragraph(
+                    text="2024年新能源渗透率升至40.9%，提前超额完成20%的阶段目标。",
+                    evidence_ids=["ev1"],
+                    metric_ids=["m_pen"],
+                )
+            ]
+        )
+        summary = self.service.validate_chapter(ok_chapter, [ev], [pen])
+        codes = {issue.code for issue in summary.issues}
+        self.assertNotIn("METRIC_VALUE_MISMATCH", codes)
+
     def test_direct_value_and_unit_mismatch_in_table_are_blocked(self):
         table = m.Table(
             type="table",

@@ -1,13 +1,14 @@
 """Render chart data as deterministic PNG resources without storing them."""
 from __future__ import annotations
 
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_CEILING, ROUND_FLOOR
 from io import BytesIO
 import os
 from math import ceil
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
+from PIL.PngImagePlugin import PngInfo
 
 from ..contracts import models as m
 from .common import period_sort_key
@@ -145,6 +146,16 @@ def _series_and_labels(data: list[m.Point]) -> tuple[list[str], list[str], dict[
     return series, sorted(labels, key=label_sort_key), values
 
 
+def _axis_ticks(minimum: Decimal, maximum: Decimal) -> list[Decimal]:
+    """Round padded bounds outwards, targeting about six intervals."""
+    target = (maximum - minimum) / 6
+    magnitude = Decimal(1).scaleb(target.adjusted())
+    step = next(magnitude * n for n in (1, 2, Decimal("2.5"), 5, 10) if magnitude * n >= target)
+    low = int((minimum / step).to_integral_value(rounding=ROUND_FLOOR))
+    high = int((maximum / step).to_integral_value(rounding=ROUND_CEILING))
+    return [step * i for i in range(low, high + 1)]
+
+
 def _draw_line_or_bar(
     chart: m.Chart,
     *,
@@ -204,7 +215,8 @@ def _draw_line_or_bar(
         minimum -= padding
     maximum += padding
 
-    ticks = [minimum + (maximum - minimum) * Decimal(index) / Decimal(4) for index in range(5)]
+    ticks = _axis_ticks(minimum, maximum)
+    minimum, maximum = ticks[0], ticks[-1]
     widest_tick = max(draw.textlength(_number_label(value), font=small) for value in ticks)
     plot_left = max(100 * scale, ceil(widest_tick + 24 * scale))
     plot_top = max(155 * scale, legend_y + 43 * scale)
@@ -460,5 +472,8 @@ def render_chart_png(
             font_path=font_path,
         )
     output = BytesIO()
-    image.save(output, format="PNG", optimize=False)
+    # The standalone preview includes a heading. Word supplies its own caption.
+    metadata = PngInfo()
+    metadata.add_text("report-caption-height", "108" if chart.type != "table" else "116")
+    image.save(output, format="PNG", optimize=False, pnginfo=metadata)
     return output.getvalue()

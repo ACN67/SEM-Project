@@ -2,6 +2,8 @@
 from io import BytesIO
 from pathlib import Path
 import re
+from PIL import Image
+from docx.enum.table import WD_CELL_VERTICAL_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from docx.shared import Cm, Pt, RGBColor
 
@@ -21,6 +23,22 @@ REPORT_NAMES = {
     "investment_attraction": "招商报告",
     "overseas_assessment": "出海研判报告",
 }
+
+_NUMERIC_CELL = re.compile(
+    r"[-—–]|[+−-]?\s*(?:[¥￥$€£]|人民币|USD|CNY)?\s*[+−-]?\d[\d,]*(?:\.\d+)?"
+    r"\s*(?:[%％]|个百分点|[a-zA-Z]+|[万亿千百]?(?:美元|欧元|人民币|元|辆|台|吨|件|人|家|套|个|股))?"
+)
+
+
+def _tighten_cell(cell):
+    margins = OxmlElement("w:tcMar")
+    for edge in ("left", "right"):
+        margin = OxmlElement("w:" + edge)
+        margin.set(qn("w:w"), "55")
+        margin.set(qn("w:type"), "dxa")
+        margins.append(margin)
+    cell._tc.get_or_add_tcPr().append(margins)
+
 
 def _display_width(text: str) -> float:
     return sum(1.0 if ord(ch) < 128 else 1.9 for ch in text.strip())
@@ -173,9 +191,22 @@ def render_docx(snapshot: m.ReportDocument, *, asset_resolver: AssetResolver | N
                 picture.paragraph_format.first_line_indent = Cm(0)
                 picture.paragraph_format.keep_with_next = True
                 section = document.sections[-1]
+                # Crop only marked previews. Preserve unmarked assets and the frozen PNG bytes.
+                with Image.open(BytesIO(asset.content)) as image:
+                    heading = image.info.get("report-caption-height", "")
+                crop = int(heading) if re.fullmatch(r"[0-9]{1,3}", heading) else 0
+                if crop > asset.height // 3:
+                    crop = 0
+                height = asset.height - crop
                 width = min(section.page_width-section.left_margin-section.right_margin,
-                            Cm(13) * asset.width / asset.height)
-                picture.add_run().add_picture(BytesIO(asset.content), width=int(width))
+                            Cm(13) * asset.width / height)
+                shape = picture.add_run().add_picture(
+                    BytesIO(asset.content), width=int(width), height=int(width * height / asset.width),
+                )
+                if crop:
+                    rect = OxmlElement("a:srcRect")
+                    rect.set("t", str(round(100000 * crop / asset.height)))
+                    shape._inline.graphic.graphicData.pic.blipFill.insert(1, rect)
                 figure_number += 1
                 caption = document.add_paragraph(f"图 {figure_number}  {chart.title}（单位：{chart.unit}）", "Report Table Header")
                 caption.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -230,9 +261,6 @@ def render_docx(snapshot: m.ReportDocument, *, asset_resolver: AssetResolver | N
                     margin.set(qn("w:type"), "dxa")
                     margins.append(margin)
                 tbl_pr.append(margins)
-                numeric = [all(re.fullmatch(r"[+-]?[0-9][0-9,.]*(?:%|％|\s*[a-zA-Z]+)?|[-—–]", row[i].text.strip()) for row in block.rows)
-                           for i in range(len(block.columns))]
-
                 for cell, title in zip(table.rows[0].cells, block.columns, strict=True):
                     cell.text = title
                 header_tr_pr = table.rows[0]._tr.get_or_add_trPr()
@@ -245,7 +273,9 @@ def render_docx(snapshot: m.ReportDocument, *, asset_resolver: AssetResolver | N
                         _append_citation(cell.paragraphs[0], citations.markers(fact.evidence_ids,fact.metric_ids))
                 for row_index, row in enumerate(table.rows):
                     tr_pr = row._tr.get_or_add_trPr()
-                    tr_pr.append(OxmlElement("w:cantSplit"))
+                    texts = block.columns if row_index == 0 else [fact.text for fact in block.rows[row_index - 1]]
+                    if not any(len(text) > 260 for text in texts):
+                        tr_pr.append(OxmlElement("w:cantSplit"))
                     for index, cell in enumerate(row.cells):
                         _set_cell_width_dxa(cell, col_twips[index])
                         paragraph = cell.paragraphs[0]
@@ -256,8 +286,14 @@ def render_docx(snapshot: m.ReportDocument, *, asset_resolver: AssetResolver | N
                             for run in paragraph.runs:
                                 if not run.font.superscript:
                                     run.font.size = Pt(8.5)
-                        if numeric[index]:
+                        if row_index == 0:
+                            if _display_width(texts[index]) <= 24:
+                                paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                        elif _NUMERIC_CELL.fullmatch(texts[index].strip()):
                             paragraph.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+                            _tighten_cell(cell)
+                        else:
+                            cell.vertical_alignment = WD_CELL_VERTICAL_ALIGNMENT.TOP
                         if row_index == 0 or row_index % 2 == 0:
                             shading = OxmlElement("w:shd")
                             shading.set(qn("w:fill"), "E4EDF3" if row_index == 0 else "F5F8FA")

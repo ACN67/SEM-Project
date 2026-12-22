@@ -8,6 +8,8 @@ service protocols; this module is the only writer of job/version/report state.
 from __future__ import annotations
 
 import logging
+import re
+from collections import Counter
 import time
 from collections.abc import Callable, Iterable
 from concurrent.futures import ThreadPoolExecutor
@@ -169,7 +171,7 @@ class OrchestrationService:
         *,
         runtime_root: Path,
         model_id: str = "unconfigured",
-        top_k: int = 10,
+        top_k: int = 15,
         max_parallel_chapters: int = 2,
         budget_cny: Decimal = Decimal("100.00"),
         per_call_reserve_cny: Decimal = Decimal("0.10"),
@@ -266,8 +268,8 @@ class OrchestrationService:
             as_of=spec.as_of,
         )
         evidences = self._retrieve_union(
-            [task.title, *task.research_questions, spec.industry, spec.region],
-            filters, frozen_run.source_version_ids,
+            [task.title, *task.research_questions], filters, frozen_run.source_version_ids,
+            fallback_terms=(spec.industry, spec.region),
         )
         raw_metrics = self.knowledge.get_metrics(filters, frozen_run.source_version_ids)
         calculation = self.quality.calculate_metrics(raw_metrics, task)
@@ -288,24 +290,48 @@ class OrchestrationService:
         terms: list[str],
         filters: m.Filters,
         source_version_ids: list[str],
+        *,
+        fallback_terms: tuple[str, ...] = (),
     ) -> list[m.Evidence]:
-        """Merge per-term retrieval results; precise terms keep priority.
-
-        Real vector retrieval scores each query well; keyword backends and the
-        fixture pack benefit from searching the question, title and industry.
-        """
+        """Fuse all focused queries, using broad queries only to fill gaps."""
         merged: dict[str, m.Evidence] = {}
-        for term in dict.fromkeys(terms):
+        scores: Counter[str] = Counter()
+        queried = set()
+        for index, term in enumerate([*terms, *fallback_terms]):
+            if index >= len(terms) and len(merged) >= self.top_k:
+                break
             text = term.strip()
-            if not text:
+            if not text or text in queried:
                 continue
-            for evidence in self.knowledge.retrieve(
-                text, filters, self.top_k, source_version_ids,
-            ):
-                merged.setdefault(evidence.evidence_id, evidence)
-                if len(merged) >= self.top_k:
-                    return list(merged.values())
-        return list(merged.values())
+            queried.add(text)
+            hits = self.knowledge.retrieve(text, filters, self.top_k, source_version_ids)
+            seen = set()
+            for rank, evidence in enumerate(hits, 1):
+                key = evidence.evidence_id
+                if key not in seen:
+                    seen.add(key)
+                    merged.setdefault(key, evidence)
+                    scores[key] += 1.0 / (60 + rank)
+
+        def relevance(item: m.Evidence) -> float:
+            excerpt = "".join(item.excerpt.split())
+            metadata = re.match(r"^(目录|索引|主题分类|分类号|发文字号|信息分类|发布日期|发布机构)", excerpt)
+            heading = (metadata or re.search(r"(?:\.{3,}|…{2,})\d+", excerpt)) and not re.search(r"[。！？；]", excerpt)
+            weight = 0.8 if len(excerpt) < 35 or heading else 1.0
+            return scores[item.evidence_id] * weight
+
+        # Stable ties follow query order and then the original rank.
+        counts: Counter[str] = Counter()
+        selected, deferred = [], []
+        for item in sorted(merged.values(), key=relevance, reverse=True):
+            if counts[item.document_version_id] >= 4:
+                deferred.append(item)
+                continue
+            counts[item.document_version_id] += 1
+            selected.append(item)
+            if len(selected) == self.top_k:
+                return selected
+        return selected + deferred[:self.top_k - len(selected)]
 
     def _merge_package(
         self,

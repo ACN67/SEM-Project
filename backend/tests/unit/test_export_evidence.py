@@ -53,8 +53,8 @@ class EvidenceExportTests(unittest.TestCase):
         self.assertEqual(calls,[(snap.version_id,snap.charts[0].asset_id)])
         self.assertEqual(len(doc.inline_shapes),1)
         texts=[p.text for p in doc.paragraphs]
-        self.assertIn("来源：[1][2]",texts)
-        self.assertEqual(doc.tables[0].cell(1,1).text,"240[1][2]")
+        self.assertIn("来源：[1,2]",texts)
+        self.assertEqual(doc.tables[0].cell(1,1).text,"240[1,2]")
         self.assertIn("同一出处用于结论。[1]",texts)
         self.assertEqual(sum(t.startswith("[1] ") for t in texts),1)
         self.assertEqual(sum(t.startswith("[2] ") for t in texts),1)

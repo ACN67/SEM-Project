@@ -22,7 +22,7 @@
         "conclusion"
       ],
       "research_questions": [
-        "哪些判断和资料缺口对决策最重要？"
+        "用350–500字概括3–4条核心发现和1条关键限制，不列图表。"
       ],
       "evidence_requirements": [],
       "required_metrics": [],
@@ -36,7 +36,7 @@
       "required": true,
       "depends_on": [],
       "research_questions": [
-        "本报告的研究对象和统计边界是什么？"
+        "研究对象、统计边界、指标口径和可比范围是什么？不列年度数据表。"
       ],
       "evidence_requirements": [
         "产业定义及权威统计口径"
@@ -52,7 +52,7 @@
       "required": true,
       "depends_on": [],
       "research_questions": [
-        "研究期各年销量如何变化，哪些年份缺数？"
+        "年度规模、渗透率与出口如何变化？集中列年度表，按年绘制全国销量折线图（sales，年度绝对值）。"
       ],
       "evidence_requirements": [
         "同口径的年度销量原表及单元格定位"
@@ -70,7 +70,7 @@
       "required": true,
       "depends_on": [],
       "research_questions": [
-        "产业链有哪些环节，关键约束分别是什么？"
+        "产业链各环节有哪些约束？涉及动力电池时核对装车、销量与能量密度。"
       ],
       "evidence_requirements": [
         "产业链环节及参与主体原文"
@@ -86,13 +86,13 @@
       "required": true,
       "depends_on": [],
       "research_questions": [
-        "比较对象有哪些，竞争差异的依据是什么？"
+        "企业竞争差异有何依据？用企业年度销量（oem_nev_sales）分组柱状图比较，研发投入另行分析。"
       ],
       "evidence_requirements": [
         "企业或协会披露及可比口径"
       ],
       "required_metrics": [],
-      "desired_chart": null
+      "desired_chart": "bar"
     },
     {
       "chapter_id": "policy",
@@ -102,7 +102,7 @@
       "required": true,
       "depends_on": [],
       "research_questions": [
-        "截至研究截止日，哪些政策适用于研究对象？"
+        "哪些政策适用，何时生效？涉及新能源汽车时核实购买限制和充电基础设施措施。"
       ],
       "evidence_requirements": [
         "政策原文、适用对象、生效日期和出处"
@@ -123,13 +123,13 @@
         "policy"
       ],
       "research_questions": [
-        "哪些趋势可由数据支持，哪些挑战尚待验证？"
+        "季度增速是否回升？出口与内销走势如何分化，还有哪些问题待验证？绘制末年季度销量同比折线图（sales，Q1–Q4）。"
       ],
       "evidence_requirements": [
         "前章已核验数据与事实"
       ],
       "required_metrics": [],
-      "desired_chart": null
+      "desired_chart": "line"
     },
     {
       "chapter_id": "conclusion",
@@ -142,7 +142,7 @@
         "trend"
       ],
       "research_questions": [
-        "研究范围内有哪些可执行建议？"
+        "按优先级给出3–4条行动建议，明确对象、依据和验证条件，不复述前章。"
       ],
       "evidence_requirements": [
         "前章已核验事实和资料缺口"

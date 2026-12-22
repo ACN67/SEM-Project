@@ -34,8 +34,10 @@ class ExportServiceTests(unittest.TestCase):
         import subprocess
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
-            exe = root/"converter";exe.write_bytes(b"stub")
-            document = root/"report.docx";document.write_bytes(b"stub")
+            exe = root/"converter"
+            exe.write_bytes(b"stub")
+            document = root/"report.docx"
+            document.write_bytes(b"stub")
             converter = PdfConverter(exe)
             for effect, code, reason in [
                 (subprocess.TimeoutExpired("converter",90),0,"timeout"),
@@ -45,21 +47,25 @@ class ExportServiceTests(unittest.TestCase):
                 process = MagicMock(returncode=code, pid=123)
                 process.communicate.side_effect = [effect, None] if effect else None
                 with self.subTest(reason=reason), patch("backend.app.export.pdf.subprocess.Popen",return_value=process), patch("backend.app.export.pdf.subprocess.run"):
-                    with self.assertRaises(ServiceError) as err:converter.convert(document,root)
+                    with self.assertRaises(ServiceError) as err:
+                        converter.convert(document,root)
                     self.assertEqual(err.exception.error.details["reason"],reason)
-            with self.assertRaises(ServiceError):PdfConverter(root/"absent").convert(document,root)
+            with self.assertRaises(ServiceError):
+                PdfConverter(root/"absent").convert(document,root)
 
     def test_versions_and_invalid_path(self):
         snap=snapshot()
         with TemporaryDirectory() as tmp:
             service=ExportService(Path(tmp),asset_resolver=lambda v,a:render_chart_png(snap.charts[0]))
             first=service.render_report(snap,"docx")
-            snap.version_id="version-2";snap.chapters[0].blocks[0].text="Changed version"
+            snap.version_id="version-2"
+            snap.chapters[0].blocks[0].text="Changed version"
             second=service.render_report(snap,"docx")
             self.assertNotEqual(first.storage_key,second.storage_key)
             self.assertNotEqual(first.sha256,second.sha256)
             snap.version_id="../outside"
-            with self.assertRaises(ServiceError):service.render_report(snap,"docx")
+            with self.assertRaises(ServiceError):
+                service.render_report(snap,"docx")
 
     def test_bad_layout_is_not_retryable(self):
         snap = snapshot()

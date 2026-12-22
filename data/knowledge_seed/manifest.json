@@ -495,7 +495,9 @@
         "regions": [
           "中国"
         ]
-      }
+      },
+      "sha256": "fe8467a089be2af6ca754d8c4b81bd6cf74bcacd0a8de63c54904a84b3e9909c",
+      "size_bytes": 1925
     },
     {
       "file": "files/17_R02-transcribed.csv",
@@ -513,7 +515,9 @@
         "regions": [
           "中国"
         ]
-      }
+      },
+      "sha256": "96ffa80ee5d6994f273bb4c220c271ded9d6071ec1ff46ca355478cc358d14ce",
+      "size_bytes": 1190
     },
     {
       "file": "files/18_R03-transcribed.csv",
@@ -531,7 +535,9 @@
         "regions": [
           "中国"
         ]
-      }
+      },
+      "sha256": "23f7f29bafcca92b2065ece8114023786ead6f35a5c21976e903e5ead5184ed6",
+      "size_bytes": 2502
     },
     {
       "file": "files/19_R05-kba-germany-bev.csv",
@@ -1079,7 +1085,9 @@
         "regions": [
           "中国"
         ]
-      }
+      },
+      "sha256": "e8f78b237f361af0fd7005f9d8e5b2739db6be76d67db06127a834b62b962950",
+      "size_bytes": 1194
     },
     {
       "file": "files/49_IC-rd-smic-naura.csv",
@@ -1097,7 +1105,9 @@
         "regions": [
           "中国"
         ]
-      }
+      },
+      "sha256": "2b081fc44e2b82a866fd938f9aeaab01b7a3251c6986b2926b17673bacc2d2ec",
+      "size_bytes": 1256
     },
     {
       "file": "files/50_AI-rd-iflytek-hikvision.csv",
@@ -1115,7 +1125,9 @@
         "regions": [
           "中国"
         ]
-      }
+      },
+      "sha256": "d7cc2e27ee029e3307eb10761f238632c126b154df2f8c0a125eb80461b8b408",
+      "size_bytes": 1200
     },
     {
       "file": "files/51_LAE-rd-wanfeng-jouav.csv",
@@ -1133,7 +1145,9 @@
         "regions": [
           "中国"
         ]
-      }
+      },
+      "sha256": "32ce9031e59742b80281564bab65fc662bfb092326a539ba3384f3d80c4113ca",
+      "size_bytes": 1192
     },
     {
       "file": "files/52_PV-nea-2022-2024-sales.csv",
@@ -1187,7 +1201,9 @@
         "regions": [
           "中国"
         ]
-      }
+      },
+      "sha256": "ffa806b78a50a998d2089e421cfe7fe53735069963ea86a78a8d58cededffbd3",
+      "size_bytes": 2921
     },
     {
       "file": "files/55_NEV-oem-sales-byd-saic.csv",
@@ -1205,7 +1221,9 @@
         "regions": [
           "中国"
         ]
-      }
+      },
+      "sha256": "deeec51a277a85b0aacd36e25db80083aedfb959bb4258d46eb1107e52ee7007",
+      "size_bytes": 1122
     }
   ],
   "pending_candidates": [

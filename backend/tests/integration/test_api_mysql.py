@@ -1,4 +1,6 @@
-import os,json,csv
+import os
+import json
+import csv
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -19,13 +21,17 @@ class ApiMySQLTests(StoreMySQLTests):
                     self.assertEqual(client.post('/api/v1/admin/session',json={'credential':'test'}).status_code,204)
                     def upload(value):
                         import io
-                        text=io.StringIO();writer=csv.writer(text);writer.writerow(COLUMNS)
+                        text=io.StringIO()
+                        writer=csv.writer(text)
+                        writer.writerow(COLUMNS)
                         for year,amount in [('2022','8'),('2023','9'),('2024',value)]:
                             writer.writerow(['sales','sales','',year,'year','中国','test',amount,'辆','1','辆',''])
                         result=client.post('/api/v1/documents',files={'file':('same.csv',text.getvalue().encode(),'text/csv')},data={'metadata':json.dumps({'title':'test','publisher':'test','published_at':'2025-01-01'})})
                         self.assertEqual(result.status_code,202,result.text)
                         return result.json()
-                    first=upload('10');again=upload('10');second=upload('20')
+                    first=upload('10')
+                    again=upload('10')
+                    second=upload('20')
                     self.assertEqual(first['document_version_id'],again['document_version_id'])
                     self.assertEqual(first['document_id'],second['document_id'])
                     self.assertNotEqual(first['document_version_id'],second['document_version_id'])
@@ -55,4 +61,5 @@ class ApiMySQLTests(StoreMySQLTests):
                     self.assertEqual(result['status'],'READY',result)
                     self.assertEqual(client.get(result['download_url']).status_code,200)
 
-            finally:app.state.services.knowledge.pipeline.index.client._system.stop()
+            finally:
+                app.state.services.knowledge.pipeline.index.client._system.stop()

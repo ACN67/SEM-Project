@@ -32,10 +32,15 @@ class Citations:
     def __init__(self, snapshot: m.ReportDocument):
         self.evidences = {e.evidence_id:e for e in snapshot.evidences}
         self.metrics = {metric.metric_id:metric for metric in snapshot.metrics}
-        self.numbers: dict[str,int] = {}
+        self.numbers: dict[tuple[str, str], int] = {}
+        self.groups: dict[tuple[str, str], dict[str, m.Evidence]] = {}
         self._metric_sources: dict[str,tuple[str,...]] = {}
-        for metric in self.metrics:
-            self._sources(metric,set())
+        self.transcriptions = {}
+        for metric in self.metrics.values():
+            self._sources(metric.metric_id,set())
+            if not metric.formula_id:
+                for source in metric.source_evidence_ids:
+                    self.transcriptions[source] = metric
 
     def _sources(self, metric_id, active):
         if metric_id in active:
@@ -60,7 +65,13 @@ class Citations:
         for metric in metric_ids:
             sources.extend(self._metric_sources[metric])
         # Assign in citation order, then display sorted runs of three or more as ranges.
-        numbers = sorted(self.numbers.setdefault(e, len(self.numbers) + 1) for e in dict.fromkeys(sources))
+        assigned = set()
+        for source in sources:
+            evidence = self.evidences[source]
+            key = ("url", evidence.source_url) if evidence.source_url else ("document", evidence.document_id)
+            self.groups.setdefault(key, {})[source] = evidence
+            assigned.add(self.numbers.setdefault(key, len(self.numbers) + 1))
+        numbers = sorted(assigned)
         parts = []
         start = 0
         while start < len(numbers):
@@ -68,25 +79,40 @@ class Citations:
             while end + 1 < len(numbers) and numbers[end + 1] == numbers[end] + 1:
                 end += 1
             if end - start >= 2:
-                parts.append(f"{numbers[start]}–{numbers[end]}")
+                parts.append(f"{numbers[start]}‑{numbers[end]}")
             else:
                 parts.extend(map(str, numbers[start:end + 1]))
             start = end + 1
         return f"[{','.join(parts)}]" if parts else ""
 
     def entries(self):
-        for evidence_id, number in self.numbers.items():
-            evidence = self.evidences[evidence_id]
-            locator = evidence.locator
-            if isinstance(locator,m.Pdf):
-                place = f"PDF 第 {locator.page} 页"
-            elif isinstance(locator,m.Word):
-                place = f"{' / '.join(locator.section_path)}，第 {locator.paragraph} 段"
-            elif isinstance(locator,m.Sheet):
-                place = f"{locator.sheet}!{locator.cells}"
-            else:
-                place = f"CSV 第 {locator.row} 行，{locator.column} 列"
-            text = f"[{number}] {evidence.publisher}．{evidence.title}．{evidence.published_at.isoformat()}．{place}"
+        for key, number in self.numbers.items():
+            group = self.groups[key].values()
+            evidence = next(iter(group))
+            places = {}
+            for item in group:
+                locator = item.locator
+                if isinstance(locator, m.Pdf):
+                    label, value = "PDF 第 {} 页", locator.page
+                elif isinstance(locator, m.Word):
+                    label, value = "第 {} 段", locator.paragraph
+                elif isinstance(locator, m.Sheet):
+                    label, value = "工作表 {}", f"{locator.sheet}!{locator.cells}"
+                else:
+                    metric = self.transcriptions.get(item.evidence_id)
+                    subject = ""
+                    if metric:
+                        subject = {"sales": "季度销量" if metric.granularity == "quarter" else "年度销量",
+                                   "oem_nev_sales": "企业销量", "rd_investment": "研发",
+                                   "nev_exports": "出口", "nev_penetration": "渗透率"}.get(
+                                       metric.indicator.removesuffix("_official_yoy"), "")
+                    label, value = subject + "转录表第 {} 行", locator.row
+                places.setdefault(label, set()).add(value)
+            location = "；".join(label.format("、".join(map(str, sorted(values))))
+                                for label, values in places.items())
+            publisher = evidence.publisher.strip(" ．。，,")
+            title = evidence.title.strip(" ．。，,").removesuffix("（核心披露节选）")
+            text = f"[{number}] {publisher}．{title}．{evidence.published_at.isoformat()}．{location}"
             if evidence.source_url:
                 text += f"\n{evidence.source_url}"
             yield text

@@ -120,3 +120,28 @@ def sort_issues(issues: Iterable[m.Issue]) -> list[m.Issue]:
             issue.issue_id,
         ),
     )
+
+
+DISPLAY_FACTORS = {("辆", "万辆"): Decimal(10000), ("元", "万元"): Decimal(10000),
+                   ("元", "亿元"): Decimal(100000000)}
+
+
+def display_number(value: Decimal) -> str:
+    rounded = value.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    if not rounded and value:
+        return decimal_text(value)
+    return f"{rounded:,.2f}".rstrip("0").rstrip(".")
+
+
+def display_value(metric: m.Metric) -> str:
+    value = metric_decimal(metric)
+    if value is None:
+        return "—"
+    if metric.unit == "%":
+        return format_percent(value)
+    unit = {"辆": "万辆", "元": "亿元"}.get(metric.unit)
+    if metric.unit == "元" and metric.currency not in (None, "CNY", "人民币"):
+        unit = None
+    if unit:
+        return f"{display_number(value / DISPLAY_FACTORS[metric.unit, unit])} {unit}"
+    return f"{decimal_text(value)} {metric.unit}"

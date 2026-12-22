@@ -2,11 +2,11 @@
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from decimal import Decimal, ROUND_HALF_UP
 import re
 
 from ..contracts import models as m
-from .common import make_issue, metric_decimal, sort_issues
+from .common import DISPLAY_FACTORS, make_issue, metric_decimal, sort_issues
 
 CHAPTER_RULES = ("structure", "sources", "metrics", "charts")
 REPORT_RULES = (*CHAPTER_RULES, "dependencies", "freshness")
@@ -96,25 +96,40 @@ def _facts(chapter: m.Chapter) -> list[m.Fact]:
     return facts
 
 
-def _numeric_tokens(text: str) -> list[str]:
-    return re.findall(r"-?\d+(?:\.\d+)?", text.replace(",", ""))
+_UNITS = r"万辆|亿元|万元|辆|元|%|GWh|万套|套|家"
+_NUMBER = r"[-+]?\d+(?:\.\d+)?"
+_HEADER = re.compile(rf"[（(]\s*(?:单位[：:]\s*)?({_UNITS})\s*[）)]")
 
 
-def _same_rounded(left: Decimal, right: Decimal) -> bool:
-    quantum = Decimal("0.01")
-    return left.quantize(quantum, rounding=ROUND_HALF_UP) == right.quantize(
-        quantum, rounding=ROUND_HALF_UP
-    )
+def _normalize(text):
+    text = text.replace(",", "").replace("％", "%").replace("−", "-")
+    return re.sub(r"(?:下降|减少|下滑|降低|回落|负增长)\s*(?=\d+(?:\.\d+)?\s*%)", "-", text)
 
 
-def _parse_percent_decimals(text: str) -> list[Decimal]:
-    values: list[Decimal] = []
-    for raw in re.findall(r"(-?\d+(?:\.\d+)?)%", text.replace(",", "")):
-        try:
-            values.append(Decimal(raw))
-        except InvalidOperation:
-            continue
-    return values
+def _amounts(text):
+    return [(Decimal(raw), unit) for raw, unit in
+            re.findall(rf"({_NUMBER})\s*({_UNITS})", _normalize(text))]
+
+
+def _compatible(source, shown):
+    return source == shown or (source, shown) in DISPLAY_FACTORS or (shown, source) in DISPLAY_FACTORS
+
+
+def _matches(actual, unit, metric):
+    expected = metric_decimal(metric)
+    if expected is None:
+        return False
+    if metric.unit == unit:
+        if unit != "%":
+            return actual == expected
+    elif (factor := DISPLAY_FACTORS.get((metric.unit, unit))) is not None:
+        expected /= factor
+    elif (factor := DISPLAY_FACTORS.get((unit, metric.unit))) is not None:
+        return actual == expected * factor
+    else:
+        return False
+    rounded = expected.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    return actual == expected or (rounded != 0 and actual == rounded)
 
 
 def _check_paragraph_numbers(
@@ -125,71 +140,22 @@ def _check_paragraph_numbers(
 ) -> list[m.Issue]:
     issues: list[m.Issue] = []
     linked = [metric_map[item] for item in paragraph.metric_ids if item in metric_map]
-    percent_metrics = [
-        metric
-        for metric in linked
-        if metric.formula_id == "yoy_pct" or metric.unit == "%"
-    ]
-    percent_tokens = re.findall(r"-?\d+(?:\.\d+)?%", paragraph.text.replace(",", ""))
-    if percent_tokens and percent_metrics:
-        expected_values = [
-            val
-            for metric in percent_metrics
-            if (val := metric_decimal(metric)) is not None
-        ]
-        evidence_percent_values: list[Decimal] = []
-        if evidence_map:
-            for ev_id in paragraph.evidence_ids:
-                ev = evidence_map.get(ev_id)
-                if ev is not None and ev.excerpt:
-                    evidence_percent_values.extend(_parse_percent_decimals(ev.excerpt))
-        allowed_values = expected_values + evidence_percent_values
-        mismatched: list[str] = []
-        for token in percent_tokens:
-            try:
-                actual = Decimal(token.removesuffix("%"))
-            except InvalidOperation:
-                mismatched.append(token)
-                continue
-            if not any(_same_rounded(actual, exp) for exp in allowed_values):
-                mismatched.append(token)
-        if mismatched:
-            issues.append(
-                make_issue(
-                    "BLOCK",
-                    "METRIC_VALUE_MISMATCH",
-                    f"正文百分比 {', '.join(mismatched)} 与关联指标不一致",
-                    chapter_id=chapter.chapter_id,
-                    block_id=paragraph.block_id,
-                    related_ids=paragraph.metric_ids,
-                )
-            )
+    cited = {amount for key in paragraph.evidence_ids
+             if (ev := (evidence_map or {}).get(key)) for amount in _amounts(ev.excerpt)}
+    for actual, unit in _amounts(paragraph.text):
+        if not linked or any(_matches(actual, unit, metric) for metric in linked):
+            continue
+        if (actual, unit) in cited and (unit == "%" or not any(_compatible(x.unit, unit) for x in linked)):
+            continue
+        compatible = any(_compatible(metric.unit, unit) for metric in linked)
+        issues.append(make_issue(
+            "BLOCK", "METRIC_VALUE_MISMATCH" if compatible else "METRIC_UNIT_MISMATCH",
+            f"正文数值 {actual} {unit} 与关联指标不一致",
+            chapter_id=chapter.chapter_id, block_id=paragraph.block_id, related_ids=paragraph.metric_ids,
+        ))
 
     if len(linked) == 1:
         metric = linked[0]
-        expected = metric_decimal(metric)
-        if "%" not in metric.unit:
-            unit_tokens = re.findall(
-                rf"(-?\d+(?:\.\d+)?)\s*{re.escape(metric.unit)}",
-                paragraph.text.replace(",", ""),
-            )
-            if expected is not None:
-                for token in unit_tokens:
-                    try:
-                        if Decimal(token) != expected:
-                            issues.append(
-                                make_issue(
-                                    "BLOCK",
-                                    "METRIC_VALUE_MISMATCH",
-                                    f"正文数值 {token} {metric.unit} 与关联指标 {expected} 不一致",
-                                    chapter_id=chapter.chapter_id,
-                                    block_id=paragraph.block_id,
-                                    related_ids=[metric.metric_id],
-                                )
-                            )
-                            break
-                    except InvalidOperation:
-                        continue
         years = re.findall(r"(?<!\d)(?:19|20)\d{2}(?!\d)", paragraph.text)
         metric_years = set(re.findall(r"(?:19|20)\d{2}", metric.period))
         if years and not metric_years.intersection(years):
@@ -228,49 +194,30 @@ def _check_table_numbers(
     issues: list[m.Issue] = []
     for row_index, row in enumerate(table.rows):
         for column_index, cell in enumerate(row):
-            if len(cell.metric_ids) != 1:
+            linked = [metric_map[key] for key in cell.metric_ids if key in metric_map]
+            if not linked or column_index >= len(table.columns):
                 continue
-            metric = metric_map.get(cell.metric_ids[0])
-            expected = metric_decimal(metric) if metric else None
-            if metric is None or expected is None:
-                continue
-            tokens = re.findall(
-                r"(-?\d+(?:\.\d+)?)\s*(%|万辆|亿元|万元|辆|元|GWh|万套|套|家)",
-                cell.text.replace(",", ""),
-            )
-            for raw_number, found_unit in tokens:
-                if found_unit != metric.unit:
-                    issues.append(
-                        make_issue(
-                            "BLOCK",
-                            "METRIC_UNIT_MISMATCH",
-                            f"表格单位 {found_unit} 与关联指标单位 {metric.unit} 不一致",
-                            chapter_id=chapter.chapter_id,
-                            block_id=table.block_id,
-                            related_ids=[metric.metric_id],
-                        )
-                    )
+            header = _HEADER.search(_normalize(table.columns[column_index]))
+            amounts = _amounts(cell.text)
+            raw = _normalize(cell.text).strip()
+            if re.fullmatch(_NUMBER, raw):
+                if header:
+                    amounts = [(Decimal(raw), header[1])]
+                elif len(linked) == 1 and not re.search("年|期间|季度|企业|公司|代码|序号", table.columns[column_index]):
+                    amounts = [(Decimal(raw), linked[0].unit)]
+            for actual, unit in amounts:
+                compatible = any(_compatible(metric.unit, unit) for metric in linked)
+                if header and header[1] != unit or not compatible:
+                    code = "METRIC_UNIT_MISMATCH"
+                elif not any(_matches(actual, unit, metric) for metric in linked):
+                    code = "METRIC_VALUE_MISMATCH"
+                else:
                     continue
-                try:
-                    actual = Decimal(raw_number)
-                except InvalidOperation:
-                    continue
-                matches = (
-                    _same_rounded(actual, expected)
-                    if metric.unit == "%"
-                    else actual == expected
-                )
-                if not matches:
-                    issues.append(
-                        make_issue(
-                            "BLOCK",
-                            "METRIC_VALUE_MISMATCH",
-                            f"表格单元格数值与关联指标不一致（第 {row_index + 1} 行第 {column_index + 1} 列）",
-                            chapter_id=chapter.chapter_id,
-                            block_id=table.block_id,
-                            related_ids=[metric.metric_id],
-                        )
-                    )
+                issues.append(make_issue(
+                    "BLOCK", code,
+                    f"表格数值或单位与关联指标不一致（第 {row_index + 1} 行第 {column_index + 1} 列）",
+                    chapter_id=chapter.chapter_id, block_id=table.block_id, related_ids=cell.metric_ids,
+                ))
     return issues
 
 

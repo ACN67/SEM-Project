@@ -13,12 +13,14 @@ class SpecializedTemplatesTests(unittest.TestCase):
             self.assertEqual(spec.report_type,template.report_type)
             self.assertTrue(all(s.required for s in template.sections))
             for missing in (field,"as_of"):
-                bad=dict(payload);bad.pop(missing)
+                bad=dict(payload)
+                bad.pop(missing)
                 with self.assertRaises(ServiceError):
                     catalog.validate_request(bad)
         payload=json.loads(Path("templates/examples/overseas_assessment.json").read_text(encoding="utf8"))
         payload["region"]="OTHER"
-        with self.assertRaises(ServiceError):catalog.validate_request(payload)
+        with self.assertRaises(ServiceError):
+            catalog.validate_request(payload)
 
     def test_selected_indicator_reaches_outline_without_mutating_catalog(self):
         from backend.app.generation.outline import plan_outline

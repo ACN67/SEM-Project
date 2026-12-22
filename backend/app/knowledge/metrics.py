@@ -81,7 +81,7 @@ class MetricRepository:
                 sources=cursor.fetchall()
             if len(sources)!=len(set(ids)) or any(status!='READY' or m.Evidence.model_validate_json(p).document_version_id not in source_version_ids for p,status in sources):
                 continue
-            if filters.as_of and m.Metadata.model_validate_json(metadata).published_at > filters.as_of:
+            if filters.as_of and any(m.Evidence.model_validate_json(p).published_at > filters.as_of for p, _ in sources):
                 continue
             if any(values and actual not in values for values, actual in (
                 (filters.entity_ids, metric.entity_id), (filters.indicators, metric.indicator),

@@ -1,5 +1,5 @@
-indicator,name,entity_id,period,granularity,region,scope,raw_value,raw_unit,multiplier,unit,currency
-oem_nev_sales,oem_nev_sales,byd,2023,year,中国,比亚迪2024年报p.23；新能源汽车年度销售量,3024417,辆,1,辆,
-oem_nev_sales,oem_nev_sales,byd,2024,year,中国,比亚迪2024年报p.23；新能源汽车年度销售量,4272145,辆,1,辆,
-oem_nev_sales,oem_nev_sales,saic,2023,year,中国,上汽集团2024年报p.18；新能源汽车年度销售量,1122908,辆,1,辆,
-oem_nev_sales,oem_nev_sales,saic,2024,year,中国,上汽集团2024年报p.18；新能源汽车年度销售量,1234076,辆,1,辆,
+indicator,name,entity_id,period,granularity,region,scope,raw_value,raw_unit,multiplier,unit,currency,source_url,title,source_org,published_at
+oem_nev_sales,oem_nev_sales,byd,2023,year,中国,比亚迪2024年报p.23；新能源汽车年度销售量,3024417,辆,1,辆,,https://static.cninfo.com.cn/finalpage/2025-03-25/1222881496.PDF,比亚迪2024年年度报告,比亚迪,2025-03-25
+oem_nev_sales,oem_nev_sales,byd,2024,year,中国,比亚迪2024年报p.23；新能源汽车年度销售量,4272145,辆,1,辆,,https://static.cninfo.com.cn/finalpage/2025-03-25/1222881496.PDF,比亚迪2024年年度报告,比亚迪,2025-03-25
+oem_nev_sales,oem_nev_sales,saic,2023,year,中国,上汽集团2024年报p.18；新能源汽车年度销售量,1122908,辆,1,辆,,https://static.cninfo.com.cn/finalpage/2025-04-30/1223418977.PDF,上汽集团2024年年度报告,上汽集团,2025-04-30
+oem_nev_sales,oem_nev_sales,saic,2024,year,中国,上汽集团2024年报p.18；新能源汽车年度销售量,1234076,辆,1,辆,,https://static.cninfo.com.cn/finalpage/2025-04-30/1223418977.PDF,上汽集团2024年年度报告,上汽集团,2025-04-30

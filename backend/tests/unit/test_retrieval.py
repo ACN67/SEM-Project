@@ -1,6 +1,7 @@
 from contextlib import nullcontext
 from unittest.mock import MagicMock
-import unittest,json
+import unittest
+import json
 from pathlib import Path
 from backend.app.contracts import models as m
 from backend.app.contracts.services import ServiceError
@@ -38,7 +39,8 @@ class RetrievalTests(unittest.TestCase):
 
     def test_invalid_limit(self):
         for n in (0,51,True,1.5):
-            with self.assertRaises(ServiceError):self.service.retrieve("test",m.Filters(),n,["v"])
+            with self.assertRaises(ServiceError):
+                self.service.retrieve("test",m.Filters(),n,["v"])
 
     def test_storage_failure_is_service_error(self):
         self.cursor.execute.side_effect=OSError("database unavailable")

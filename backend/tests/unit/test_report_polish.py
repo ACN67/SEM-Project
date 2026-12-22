@@ -68,12 +68,12 @@ class RetrievalTests(unittest.TestCase):
 class ReportLayoutTests(unittest.TestCase):
     def test_sorted_ranges_preserve_every_bibliography_entry(self):
         snap = snapshot()
-        snap.evidences.extend(snap.evidences[0].model_copy(update={"evidence_id": f"ev{i}"}) for i in range(3, 10))
+        snap.evidences.extend(snap.evidences[0].model_copy(update={"evidence_id": f"ev{i}", "document_id": f"doc{i}"}) for i in range(3, 10))
         citations = Citations(snap)
         self.assertEqual(citations.markers(), "")
         self.assertEqual(citations.markers(metric_ids=["derived"]), "[1,2]")
-        self.assertEqual(citations.markers([e.evidence_id for e in snap.evidences]), "[1–9]")
-        self.assertEqual(citations.markers(["ev9", "ev7", "ev3", "ev3"], ["derived"]), "[1–3,7,9]")
+        self.assertEqual(citations.markers([e.evidence_id for e in snap.evidences]), "[1‑9]")
+        self.assertEqual(citations.markers(["ev9", "ev7", "ev3", "ev3"], ["derived"]), "[1‑3,7,9]")
         self.assertEqual(len(list(citations.entries())), 9)
 
     def test_mixed_cells_long_rows_and_chart_crop(self):

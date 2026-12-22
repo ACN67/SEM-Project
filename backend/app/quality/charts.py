@@ -162,3 +162,48 @@ def build_charts(
         )
 
     return ChartResult(charts=charts, issues=sort_issues(issues))
+
+
+def plan_industry_chart(chapter: m.Chapter, context: m.ChapterInput) -> None:
+    """Bind the NEV template to comparable observations even if the writer omits a figure."""
+    spec, task = context.spec, context.task
+    if not isinstance(spec, m.Industry) or spec.industry != "新能源汽车" or spec.template_id != "industry_analysis_v1":
+        return
+    plans = {
+        "market": ("sales", "year", "辆", {None}, "全国新能源汽车年度销量"),
+        "competition": ("oem_nev_sales", "year", "辆", {"byd", "saic"}, "比亚迪与上汽集团新能源汽车销量"),
+        "trend": ("sales", "quarter", "%", {None}, f"{spec.period.to} 年各季度新能源汽车销量同比"),
+    }
+    if spec.region != "中国":
+        return
+    if task.chapter_id not in plans or not task.desired_chart:
+        if not task.desired_chart and task.chapter_id in {"summary", "overview", "chain", "policy", "conclusion"}:
+            chapter.blocks = [block for block in chapter.blocks if not isinstance(block, m.ChartRef)]
+            chapter.chart_requests = []
+        return
+    indicator, granularity, unit, entities, title = plans[task.chapter_id]
+    units = {"辆", "万辆"} if unit == "辆" else {unit}
+    selected = [item for item in context.metrics
+                if item.indicator == indicator and item.entity_id in entities and item.unit in units
+                and item.granularity == granularity and item.region == spec.region
+                and spec.period.from_ <= item.period[:4] <= spec.period.to and item.value is not None
+                and (granularity == "year" and not item.formula_id or
+                     granularity == "quarter" and item.period[:4] == spec.period.to and item.formula_id == "yoy_pct")]
+    positions = [i for i, block in enumerate(chapter.blocks) if isinstance(block, m.ChartRef)]
+    chapter.blocks = [block for block in chapter.blocks if not isinstance(block, m.ChartRef)]
+    chapter.chart_requests = []
+    keys = {(item.entity_id, item.period) for item in selected}
+    periods = {item.period for item in selected}
+    if (len({item.unit for item in selected}) != 1 or len(keys) != len(selected) or len(keys) < 2 or {item.entity_id for item in selected} != entities
+            or any(len({item.scope for item in selected if item.entity_id == entity}) != 1 for entity in entities)
+            or len(keys) != len(entities) * len(periods) or (granularity == "quarter" and len(periods) != 4)):
+        return
+    block_id = "figure"
+    while any(block.block_id == block_id for block in chapter.blocks):
+        block_id += "_"
+    chapter.blocks.insert(positions[0] if positions else len(chapter.blocks),
+                          m.ChartRef(type="chart_ref", block_id=block_id, chart_id=block_id))
+    chapter.chart_requests.append(m.ChartRequest(
+        block_id=block_id, chart_id=block_id, type=task.desired_chart, title=title,
+        source_metric_ids=[item.metric_id for item in sorted(selected, key=lambda x: (x.period, x.entity_id or ""))],
+    ))

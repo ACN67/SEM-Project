@@ -1,4 +1,7 @@
-indicator,name,entity_id,period,granularity,region,scope,raw_value,raw_unit,multiplier,unit,currency
-sales,sales,,2022,year,中国,中国汽车工业协会统计口径；全国新能源汽车销量,688.7,万辆,10000,辆,
-sales,sales,,2023,year,中国,中国汽车工业协会统计口径；全国新能源汽车销量,949.5,万辆,10000,辆,
-sales,sales,,2024,year,中国,中国汽车工业协会统计口径；全国新能源汽车销量,1286.6,万辆,10000,辆,
+indicator,name,entity_id,period,granularity,region,scope,raw_value,raw_unit,multiplier,unit,currency,source_url,title,source_org,published_at
+sales,sales,,2022,year,中国,中国汽车工业协会统计口径；全国新能源汽车销量,688.7,万辆,10000,辆,,https://www.miit.gov.cn/gxsj/tjfx/zbgy/qc/art/2023/art_610c626d34b8424c9c1077ac5e5a40fe.html,2022年12月汽车工业经济运行情况,工业和信息化部,2023-01-12
+sales,sales,,2023,year,中国,中国汽车工业协会统计口径；全国新能源汽车销量,949.5,万辆,10000,辆,,https://www.miit.gov.cn/gxsj/tjfx/zbgy/qc/art/2024/art_37d2fedbbeca43a4a98338f1c81cdb00.html,2023年12月汽车工业经济运行情况,工业和信息化部,2024-01-11
+sales,sales,,2024,year,中国,中国汽车工业协会统计口径；全国新能源汽车销量,1286.6,万辆,10000,辆,,https://www.miit.gov.cn/gxsj/tjfx/zbgy/qc/art/2025/art_a8895b6aa6d449e2861d027b0d85a2dd.html,2024年12月汽车工业经济运行情况,工业和信息化部,2025-01-13
+sales_official_yoy,销量官方同比,,2022,year,中国,中国汽车工业协会统计口径；全国新能源汽车销量,93.4,%,1,%,,https://www.miit.gov.cn/gxsj/tjfx/zbgy/qc/art/2023/art_610c626d34b8424c9c1077ac5e5a40fe.html,2022年12月汽车工业经济运行情况,工业和信息化部,2023-01-12
+sales_official_yoy,销量官方同比,,2023,year,中国,中国汽车工业协会统计口径；全国新能源汽车销量,37.9,%,1,%,,https://www.miit.gov.cn/gxsj/tjfx/zbgy/qc/art/2024/art_37d2fedbbeca43a4a98338f1c81cdb00.html,2023年12月汽车工业经济运行情况,工业和信息化部,2024-01-11
+sales_official_yoy,销量官方同比,,2024,year,中国,中国汽车工业协会统计口径；全国新能源汽车销量,35.5,%,1,%,,https://www.miit.gov.cn/gxsj/tjfx/zbgy/qc/art/2025/art_a8895b6aa6d449e2861d027b0d85a2dd.html,2024年12月汽车工业经济运行情况,工业和信息化部,2025-01-13

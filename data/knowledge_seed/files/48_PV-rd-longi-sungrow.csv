@@ -1,5 +1,5 @@
-indicator,name,entity_id,period,granularity,region,scope,raw_value,raw_unit,multiplier,unit,currency
-rd_investment,rd_investment,隆基绿能,2023,year,中国,隆基绿能2024年报p.124合并利润表；研发费用,2282936122.29,元,1,元,CNY
-rd_investment,rd_investment,隆基绿能,2024,year,中国,隆基绿能2024年报p.124合并利润表；研发费用,1815350633.16,元,1,元,CNY
-rd_investment,rd_investment,阳光电源,2023,year,中国,阳光电源2024年报p.35合并口径；研发费用,2447389317.47,元,1,元,CNY
-rd_investment,rd_investment,阳光电源,2024,year,中国,阳光电源2024年报p.35合并口径；研发费用,3163519949.94,元,1,元,CNY
+indicator,name,entity_id,period,granularity,region,scope,raw_value,raw_unit,multiplier,unit,currency,source_url,title,source_org,published_at
+rd_investment,rd_investment,隆基绿能,2023,year,中国,隆基绿能2024年报p.124合并利润表；研发费用,2282936122.29,元,1,元,CNY,https://static.cninfo.com.cn/finalpage/2025-05-07/1223477802.PDF,隆基绿能2024年年度报告,隆基绿能,2025-05-07
+rd_investment,rd_investment,隆基绿能,2024,year,中国,隆基绿能2024年报p.124合并利润表；研发费用,1815350633.16,元,1,元,CNY,https://static.cninfo.com.cn/finalpage/2025-05-07/1223477802.PDF,隆基绿能2024年年度报告,隆基绿能,2025-05-07
+rd_investment,rd_investment,阳光电源,2023,year,中国,阳光电源2024年报p.35合并口径；研发费用,2447389317.47,元,1,元,CNY,https://static.cninfo.com.cn/finalpage/2025-04-26/1223308299.PDF,阳光电源2024年年度报告,阳光电源,2025-04-26
+rd_investment,rd_investment,阳光电源,2024,year,中国,阳光电源2024年报p.35合并口径；研发费用,3163519949.94,元,1,元,CNY,https://static.cninfo.com.cn/finalpage/2025-04-26/1223308299.PDF,阳光电源2024年年度报告,阳光电源,2025-04-26

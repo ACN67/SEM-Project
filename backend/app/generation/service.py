@@ -9,6 +9,8 @@ from pydantic import ValidationError
 
 from ..contracts import models as m
 from ..contracts.validation import check_chapter, indexed, refs
+from ..quality.common import display_value
+from ..quality.charts import plan_industry_chart
 from .analysis_context import quarterly_analysis
 from .client import ChapterWriter, ChatCompletionsClient, generation_error
 from .outline import plan_outline
@@ -131,6 +133,7 @@ def _validate_output(raw: str, context: m.ChapterInput) -> m.Chapter:
             raise ValueError
         if any(not fact.evidence_ids and not fact.metric_ids for fact in chapter.fact_candidates):
             raise ValueError
+        plan_industry_chart(chapter, context)
         _bind_charts(chapter, context.task)
         for fact in facts:
             sources = (
@@ -200,6 +203,7 @@ class GenerationService:
             mode="json", by_alias=True,
             exclude={"evidences": {"__all__": {"source_url", "score"}}},
         )
+        payload["display_values"] = {item.metric_id: display_value(item) for item in context.metrics}
         if isinstance(context.spec, m.Prosperity):
             payload["quarterly_analysis"] = quarterly_analysis(context.spec, context.metrics)
         raw = self._writer.complete(

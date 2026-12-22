@@ -234,7 +234,7 @@ class ChapterEditTests(GeneratedReport):
         derived_version = self.edit("market", blocks).new_version_id
         derived = self.store.get_version(self.report_id, derived_version)
         self.assertEqual(self.chapter(derived, "market").chart_requests, [])
-        self.assertEqual(derived.charts, [])
+        self.assertEqual(derived.charts, [chart for chart in self.base.charts if chart.chapter_id != "market"])
 
 
 class CitedWriter(FixedWriter):

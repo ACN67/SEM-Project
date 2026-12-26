@@ -35,11 +35,13 @@ def verify(original,output):
     for query in relevant:
         result=index.rank(query,ids)
         assert result and lookup[result[0][0]].locator.page==13
-    for query in unrelated:assert index.rank(query,ids)==[]
+    for query in unrelated:
+        assert index.rank(query,ids)==[]
     result={"revision":REVISION,"dimension":512,"normalize":True,"threshold":threshold,
         "source_hash":source["source_hash"],"scores":scores,
         "positive_pages":[lookup[scores[q][0][0]].locator.page for q in relevant]}
     (output/"result.json").write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding="utf8")
     print(json.dumps(result,ensure_ascii=True))
 
-if __name__=="__main__":verify(Path(sys.argv[1]),Path(sys.argv[2]))
+if __name__=="__main__":
+    verify(Path(sys.argv[1]),Path(sys.argv[2]))

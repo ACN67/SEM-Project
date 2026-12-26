@@ -59,7 +59,11 @@ def _observation(record, row, locator, header, industry):
             context.prec = max(28, len(number.as_tuple().digits) + len(multiplier.as_tuple().digits))
             value = _number((number * multiplier).normalize())
     key = _id(record.document_version_id, locator.model_dump_json(), _text(row["indicator"]), RULE_VERSION)
-    evidence = m.Evidence(**record.model_dump(include=set(m.Metadata.model_fields)),
+    metadata = record.model_dump(include=set(m.Metadata.model_fields))
+    for column in ("source_url", "title", "source_org", "published_at"):
+        if override := _text(row.get(column)):
+            metadata["publisher" if column == "source_org" else column] = override
+    evidence = m.Evidence(**metadata,
         evidence_id=key, chunk_id=key, document_id=record.document_id,
         document_version_id=record.document_version_id, locator=locator,
         excerpt=f"{header}: {raw or '[missing]'} {raw_unit}")

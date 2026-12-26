@@ -31,6 +31,18 @@ class TabularTests(unittest.TestCase):
         self.assertEqual(output[0].evidence.locator.row, 2)
         self.assertEqual(output, parse_tabular(self.path, "source.csv", self.record))
 
+    def test_partial_xlsx_source_overrides(self):
+        book = Workbook()
+        book.active.append([*COLUMNS, "source_url", "title", "source_org", "published_at"])
+        book.active.append([*self.row, "https://example.org/annual", " ", "机构", date(2025,4,30)])
+        book.save(self.path)
+        observation, = parse_tabular(self.path, "source.xlsx", self.record)
+        self.assertEqual(observation.evidence.publisher, "机构")
+        self.assertEqual(observation.evidence.title, self.record.title)
+        self.assertEqual(observation.evidence.source_url, "https://example.org/annual")
+        self.assertEqual(observation.evidence.published_at, date(2025,4,30))
+        self.assertEqual(observation.metric.value, "12000")
+
     def test_xlsx_without_cached_formula(self):
         book = Workbook()
         sheet = book.active

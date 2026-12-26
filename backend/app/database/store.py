@@ -853,8 +853,10 @@ class MemoryStore(kb.SourceLookup):
             chapter.status='SUCCEEDED' if error is None else 'FAILED'
             chapter.content=content
             chapter.error=error
-            if frozen is not None:job.frozen=frozen
-            if context is not None:job.context=context
+            if frozen is not None:
+                job.frozen=frozen
+            if context is not None:
+                job.context=context
             return True
 
     def finalize_job(self, job_id, run_id, *, status, now, document=None, error=None):

@@ -1,16 +1,17 @@
 """Render chart data as deterministic PNG resources without storing them."""
 from __future__ import annotations
 
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_CEILING, ROUND_FLOOR
 from io import BytesIO
 import os
 from math import ceil
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
+from PIL.PngImagePlugin import PngInfo
 
 from ..contracts import models as m
-from .common import period_sort_key
+from .common import decimal_text, display_number, format_percent, period_sort_key
 
 _PALETTE = (
     "#1F4E79",
@@ -90,6 +91,8 @@ def _number_label(value: Decimal) -> str:
         if "." in text:
             text = text.rstrip("0").rstrip(".")
         return text
+    if abs_val < 1000 and value == value.to_integral_value():
+        return str(int(value))
     text = format(value, ".5g")
     mantissa, separator, exponent = text.partition("e")
     if "." in mantissa:
@@ -145,6 +148,26 @@ def _series_and_labels(data: list[m.Point]) -> tuple[list[str], list[str], dict[
     return series, sorted(labels, key=label_sort_key), values
 
 
+def _axis_ticks(minimum: Decimal, maximum: Decimal) -> list[Decimal]:
+    """Round padded bounds outwards, targeting about six intervals."""
+    target = (maximum - minimum) / 6
+    magnitude = Decimal(1).scaleb(target.adjusted())
+    step = next(magnitude * n for n in (1, 2, Decimal("2.5"), 5, 10) if magnitude * n >= target)
+    low = int((minimum / step).to_integral_value(rounding=ROUND_FLOOR))
+    high = int((maximum / step).to_integral_value(rounding=ROUND_CEILING))
+    return [step * i for i in range(low, high + 1)]
+
+
+def _legend(name: str) -> str:
+    legend = name
+    for code, label in (("oem_nev_sales", "新能源汽车销量"), ("sales", "销量"),
+                        ("rd_expense", "研发费用"), ("rd_investment", "研发投入"),
+                        ("nev_exports", "出口量"), ("nev_penetration", "渗透率"),
+                        ("byd", "比亚迪"), ("saic", "上汽集团")):
+        legend = legend.replace(code, label)
+    return legend
+
+
 def _draw_line_or_bar(
     chart: m.Chart,
     *,
@@ -182,15 +205,16 @@ def _draw_line_or_bar(
         raise ChartRenderError("CHART_DENSITY_EXCEEDED", "Too many series to distinguish using chart colors.")
     legend_x, legend_y = 80 * scale, 112 * scale
     legend_right = (width - 70) * scale
-    for name in series:
-        item_width = draw.textlength(name, font=small) + 60 * scale
+    for name in series if len(series) > 1 else []:
+        legend = _legend(name)
+        item_width = draw.textlength(legend, font=small) + 60 * scale
         if item_width > legend_right - 80 * scale:
             raise ChartRenderError("CHART_DENSITY_EXCEEDED", "Series name exceeds legend width.")
         if legend_x + item_width > legend_right:
             legend_x = 80 * scale
             legend_y += 30 * scale
         draw.rectangle([legend_x, legend_y + 5 * scale, legend_x + 18 * scale, legend_y + 18 * scale], fill=colors[name])
-        draw.text((legend_x + 26 * scale, legend_y), name, font=small, fill="#374151")
+        draw.text((legend_x + 26 * scale, legend_y), legend, font=small, fill="#374151")
         legend_x += item_width
 
     minimum = min(Decimal(0), min(numeric))
@@ -204,7 +228,8 @@ def _draw_line_or_bar(
         minimum -= padding
     maximum += padding
 
-    ticks = [minimum + (maximum - minimum) * Decimal(index) / Decimal(4) for index in range(5)]
+    ticks = _axis_ticks(minimum, maximum)
+    minimum, maximum = ticks[0], ticks[-1]
     widest_tick = max(draw.textlength(_number_label(value), font=small) for value in ticks)
     plot_left = max(100 * scale, ceil(widest_tick + 24 * scale))
     plot_top = max(155 * scale, legend_y + 43 * scale)
@@ -250,8 +275,9 @@ def _draw_line_or_bar(
     elif len(labels) == 1:
         x_positions = [(plot_left + plot_right) / 2]
     else:
-        x_step = (plot_right - plot_left) / (len(labels) - 1)
-        x_positions = [plot_left + index * x_step for index in range(len(labels))]
+        inset = 52 * scale
+        x_step = (plot_right - plot_left - 2 * inset) / (len(labels) - 1)
+        x_positions = [plot_left + inset + index * x_step for index in range(len(labels))]
     widest = max(draw.textlength(label, font=small) for label in labels)
     spacing = (plot_right - plot_left) / max(1, len(labels) - 1)
     step = max(1, ceil((widest + 18 * scale) / spacing))
@@ -322,16 +348,9 @@ def _draw_line_or_bar(
     label_font = _font(16 * scale, bold=True, override=font_path)
     occupied = []
     for x, y, value, below, color in annotations:
-        if chart.unit == "%" and (value == 0 or abs(value) >= Decimal("0.005")):
-            label = format(value, ".2f")
-        elif value.adjusted() in range(-4, 10):
-            label = format(value, "f")
-            if len(label) > 10:
-                label = _number_label(value)
-        else:
-            label = _number_label(value)
+        label = format_percent(value)[:-1] if chart.unit == "%" and abs(value) >= Decimal("0.005") else display_number(value)
         half_width = draw.textlength(label, font=label_font) / 2
-        x = max(half_width + scale, min(x, width * scale - half_width - scale))
+        x = max(plot_left + half_width + 8 * scale, min(x, plot_right - half_width))
         anchor = "mt" if below else "mb"
         while True:
             box = draw.textbbox((x, y), label, font=label_font, anchor=anchor, stroke_width=scale)
@@ -404,8 +423,8 @@ def _draw_table(
             draw.rectangle([left, y, right, y + row_height], fill="#F8FAFD")
         values = (
             point.label,
-            point.series,
-            point.value if point.value is not None else "缺失",
+            _legend(point.series),
+            display_number(Decimal(point.value)) if point.value is not None else "缺失",
         )
         x = left
         for text, column_width in zip(values, widths, strict=True):
@@ -445,6 +464,10 @@ def render_chart_png(
         raise ChartRenderError("CHART_SIZE_INVALID", "图表宽高不得小于 640x480。")
     if not chart.data:
         raise ChartRenderError("CHART_DATA_INSUFFICIENT", "图表没有可渲染的数据。")
+    if chart.unit == "辆" and any(abs(_point_decimal(p) or 0) >= 1000000 for p in chart.data):
+        points = [p.model_copy(update={"value": decimal_text(value / 10000)})
+                  if (value := _point_decimal(p)) is not None else p for p in chart.data]
+        chart = chart.model_copy(update={"unit": "万辆", "data": points})
     if chart.type == "table":
         image = _draw_table(
             chart,
@@ -460,5 +483,9 @@ def render_chart_png(
             font_path=font_path,
         )
     output = BytesIO()
-    image.save(output, format="PNG", optimize=False)
+    # The standalone preview includes a heading. Word supplies its own caption.
+    metadata = PngInfo()
+    metadata.add_itxt("display-unit", chart.unit)
+    metadata.add_text("report-caption-height", "108" if chart.type != "table" else "116")
+    image.save(output, format="PNG", optimize=False, pnginfo=metadata)
     return output.getvalue()

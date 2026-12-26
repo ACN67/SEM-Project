@@ -176,7 +176,6 @@ class OrchestrationFlowTests(unittest.TestCase):
         self.assertEqual(detail.status, "COMPLETED", detail.error)
 
     def test_budget_limit_stops_model_calls(self):
-        from pathlib import Path
 
         small = build_stack(self.root, budget_cny=__import__("decimal").Decimal("0.15"))
         accepted = small.orchestration.schedule_report(fixture_request("R01"), "key-budget")
@@ -292,9 +291,11 @@ class OrchestrationFlowTests(unittest.TestCase):
     def test_budget_shared_between_jobs(self):
         from decimal import Decimal
         self.orchestration.budget_cny=Decimal('0.10')
-        first=self._create('one');second=self._create('two')
+        first=self._create('one')
+        second=self._create('two')
         self.orchestration._reserve_budget(first.job_id,'chapter')
-        with self.assertRaises(ServiceError):self.orchestration._reserve_budget(second.job_id,'chapter')
+        with self.assertRaises(ServiceError):
+            self.orchestration._reserve_budget(second.job_id,'chapter')
 
     def test_retry_replay_preserves_actual_report_pointer(self):
         accepted=self._create()

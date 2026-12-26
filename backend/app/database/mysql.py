@@ -19,7 +19,6 @@ import pymysql.cursors
 from pydantic import TypeAdapter
 
 from ..contracts import models as m
-from ..contracts.services import ServiceError
 from . import admin_kb as kb
 from .store import (
     UNSET,
@@ -1059,14 +1058,19 @@ class MySqlStore(kb.SourceLookup):
                 with c.cursor() as q:
                     q.execute("SELECT status FROM jobs WHERE job_id=%s FOR UPDATE",(job_id,))
                     if q.fetchone()['status']!='RUNNING':
-                        c.rollback();return False
+                        c.rollback()
+                        return False
                     q.execute("UPDATE chapter_runs SET status=%s,content_json=%s,error_json=%s WHERE job_id=%s AND chapter_id=%s AND status='RUNNING' AND attempt_id=%s",('SUCCEEDED' if error is None else 'FAILED',_dump(content),_dump(error),job_id,chapter_id,attempt_id))
                     if q.rowcount!=1:
-                        c.rollback();return False
-                    if frozen is not None:q.execute("UPDATE jobs SET frozen_json=%s,context_json=%s WHERE job_id=%s",(_dump(frozen),_dump(context),job_id))
-                c.commit();return True
+                        c.rollback()
+                        return False
+                    if frozen is not None:
+                        q.execute("UPDATE jobs SET frozen_json=%s,context_json=%s WHERE job_id=%s",(_dump(frozen),_dump(context),job_id))
+                c.commit()
+                return True
             except Exception:
-                c.rollback();raise
+                c.rollback()
+                raise
 
     def finalize_job(self, job_id, run_id, *, status, now, document=None, error=None):
         """Serialize final publication with cancellation on the job row."""

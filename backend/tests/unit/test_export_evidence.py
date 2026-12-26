@@ -11,7 +11,7 @@ from backend.app.quality.render import render_chart_png
 def snapshot():
     doc = m.ReportDocument.model_validate_json(Path("shared/contracts/fixtures/report_document.json").read_text(encoding="utf8"))
     first = doc.evidences[0]
-    second = first.model_copy(update={"evidence_id":"ev2","title":"第二来源","locator":m.Pdf(kind="pdf",page=13)})
+    second = first.model_copy(update={"evidence_id":"ev2","document_id":"doc2","title":"第二来源","locator":m.Pdf(kind="pdf",page=13)})
     doc.evidences.append(second)
     raw = doc.metrics[0]
     other = raw.model_copy(update={"metric_id":"m2","source_evidence_ids":["ev2"]})
@@ -53,12 +53,14 @@ class EvidenceExportTests(unittest.TestCase):
         self.assertEqual(calls,[(snap.version_id,snap.charts[0].asset_id)])
         self.assertEqual(len(doc.inline_shapes),1)
         texts=[p.text for p in doc.paragraphs]
-        self.assertIn("来源：[1][2]",texts)
-        self.assertEqual(doc.tables[0].cell(1,1).text,"240[1][2]")
+        self.assertIn("来源：[1,2]",texts)
+        self.assertEqual(doc.tables[0].cell(1,1).text,"240[1,2]")
         self.assertIn("同一出处用于结论。[1]",texts)
         self.assertEqual(sum(t.startswith("[1] ") for t in texts),1)
         self.assertEqual(sum(t.startswith("[2] ") for t in texts),1)
-        self.assertTrue(any("表格（第 3 个内容块）" in t and "模拟数据尚需人工核对" in t for t in texts))
+        self.assertFalse(any("模拟数据尚需人工核对" in t or snap.version_id in t for t in texts))
+        self.assertTrue(any(t.startswith("表 1  ") for t in texts))
+        self.assertEqual(snap.quality.issues[-1].severity, "WARN")
         self.assertIn("参考来源",texts)
         self.assertTrue(any("PDF 第 13 页" in t for t in texts))
         body=doc.element.body.xml

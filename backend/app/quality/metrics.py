@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from collections import Counter, defaultdict
-from decimal import Decimal, InvalidOperation, localcontext
+from decimal import Decimal, localcontext
 import re
 from typing import Hashable
 
@@ -160,7 +160,15 @@ def calculate_metrics(raw_metrics: list[m.Metric], requirements: m.Task) -> Calc
         if required_indicators
         else {metric.indicator for metric in unique_metrics}
     )
-    eligible = [metric for metric in unique_metrics if metric.indicator in indicators]
+    def disclosure_key(metric):
+        return (metric.indicator.removesuffix("_official_yoy"), metric.entity_id, metric.period,
+                metric.granularity, metric.region, metric.scope)
+
+    disclosures = {disclosure_key(metric) for metric in unique_metrics
+                   if metric.indicator.endswith("_official_yoy") and metric.unit == "%"
+                   and metric_decimal(metric) is not None}
+    eligible = [metric for metric in unique_metrics if metric.indicator in indicators
+                and not metric.indicator.endswith("_official_yoy")]
 
     for metric in eligible:
         if _previous_period(metric.period, metric.granularity) is None:
@@ -213,6 +221,8 @@ def calculate_metrics(raw_metrics: list[m.Metric], requirements: m.Task) -> Calc
                 continue
 
             current = candidates[0]
+            if disclosure_key(current) in disclosures:
+                continue
             base_period = _previous_period(current.period, current.granularity)
             if base_period is None:
                 continue

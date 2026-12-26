@@ -10,18 +10,25 @@ from backend.app.contracts.services import ServiceError
 
 class PipelineTests(test_knowledge_mysql.KnowledgeMySQLTests):
     def test_failure_retry_ready_and_retrieval(self):
-        connect=lambda:self.connect(self.database)
+        def connect():
+            return self.connect(self.database)
         with connect() as db, db.cursor() as cursor:
             for name in ("011_knowledge_metrics.sql","012_knowledge_index.sql"):
                 for sql in Path("backend/migrations",name).read_text(encoding="utf-8-sig").split(";"):
-                    if sql.strip():cursor.execute(sql)
+                    if sql.strip():
+                        cursor.execute(sql)
         path=self.root/"source.docx"
-        document=Document();document.add_paragraph("新能源汽车研发投入");document.save(path)
+        document=Document()
+        document.add_paragraph("新能源汽车研发投入")
+        document.save(path)
         accepted=self.ingest.ingest_document(path,self.metadata)
         version=accepted.document_version_id
-        index=Mock();index.fingerprint="test-index";index.replace.side_effect=RuntimeError("partial index")
+        index=Mock()
+        index.fingerprint="test-index"
+        index.replace.side_effect=RuntimeError("partial index")
         pipeline=IngestPipeline(connect,self.root/"runtime",index)
-        with self.assertRaises(ServiceError):pipeline.process(version,labels={"entity_ids":["SAIC"]})
+        with self.assertRaises(ServiceError):
+            pipeline.process(version,labels={"entity_ids":["SAIC"]})
         service=Retrieval(connect,index)
         self.assertEqual(service.retrieve("研发投入",m.Filters(),5,[version]),[])
         index.replace.side_effect=None
@@ -38,18 +45,22 @@ class PipelineTests(test_knowledge_mysql.KnowledgeMySQLTests):
         if not os.getenv("W4_REAL_MODEL"):
             self.skipTest("set W4_REAL_MODEL=1 for the real embedding model")
         from backend.app.knowledge.index import EvidenceIndex
-        connect=lambda:self.connect(self.database)
+        def connect():
+            return self.connect(self.database)
         with connect() as db, db.cursor() as cursor:
             for name in ("011_knowledge_metrics.sql","012_knowledge_index.sql"):
                 for sql in Path("backend/migrations",name).read_text(encoding="utf-8-sig").split(";"):
-                    if sql.strip():cursor.execute(sql)
+                    if sql.strip():
+                        cursor.execute(sql)
         index=EvidenceIndex(self.root/"index")
         self.addCleanup(index.client._system.stop)
         pipeline=IngestPipeline(connect,self.root/"runtime",index)
         versions=[]
         for amount in ("100","200"):
             path=self.root/"研发投入.docx"
-            document=Document();document.add_paragraph("本期费用化研发投入为"+amount+"亿元。");document.save(path)
+            document=Document()
+            document.add_paragraph("本期费用化研发投入为"+amount+"亿元。")
+            document.save(path)
             accepted=self.ingest.ingest_document(path,self.metadata)
             self.assertTrue(pipeline.process(accepted.document_version_id,labels={"entity_ids":["SAIC"]}))
             versions.append(accepted.document_version_id)
@@ -79,15 +90,19 @@ class PipelineTests(test_knowledge_mysql.KnowledgeMySQLTests):
     def test_parser_error_matches_persisted_status(self):
         from unittest.mock import patch
         import json
-        connect=lambda:self.connect(self.database)
+        def connect():
+            return self.connect(self.database)
         path=self.root/"source.docx"
-        document=Document();document.add_paragraph("valid original");document.save(path)
+        document=Document()
+        document.add_paragraph("valid original")
+        document.save(path)
         version=self.ingest.ingest_document(path,self.metadata).document_version_id
         failure=ServiceError(m.ErrorInfo(code="DOCUMENT_PARSE_FAILED",message="Cannot parse",
             retryable=False,details={}))
         pipeline=IngestPipeline(connect,self.root/"runtime",Mock())
         with patch.object(pipeline.text,"ingest_version",side_effect=failure):
-            with self.assertRaises(ServiceError) as err:pipeline.process(version)
+            with self.assertRaises(ServiceError) as err:
+                pipeline.process(version)
         with connect() as db, db.cursor() as cursor:
             cursor.execute("SELECT error_json,ingest_status FROM document_versions WHERE document_version_id=%s",(version,))
             payload,status=cursor.fetchone()
@@ -99,11 +114,13 @@ class PipelineTests(test_knowledge_mysql.KnowledgeMySQLTests):
         import csv
         from unittest.mock import patch
         from backend.app.knowledge.tabular import COLUMNS
-        connect=lambda:self.connect(self.database)
+        def connect():
+            return self.connect(self.database)
         with connect() as db, db.cursor() as cursor:
             for name in ("011_knowledge_metrics.sql","012_knowledge_index.sql"):
                 for sql in Path("backend/migrations",name).read_text(encoding="utf-8-sig").split(";"):
-                    if sql.strip():cursor.execute(sql)
+                    if sql.strip():
+                        cursor.execute(sql)
         index=Mock()
         index.fingerprint="initial-index"
         pipeline=IngestPipeline(connect,self.root/"runtime",index)
@@ -112,11 +129,14 @@ class PipelineTests(test_knowledge_mysql.KnowledgeMySQLTests):
             if extension=="csv":
                 headers=["mapped-indicator",*COLUMNS[1:]]
                 with path.open("w",encoding="utf8",newline="") as file:
-                    writer=csv.writer(file);writer.writerow(headers)
+                    writer=csv.writer(file)
+                    writer.writerow(headers)
                     writer.writerow(["sales","Sales","A","2024","year","CN","retail","100","cars","1","cars",""])
                 mapping={"header_mapping":{"mapped-indicator":"indicator"},"industry":"auto"}
             else:
-                doc=Document();doc.add_paragraph("研发投入 100 亿元");doc.save(path)
+                doc=Document()
+                doc.add_paragraph("研发投入 100 亿元")
+                doc.save(path)
                 mapping=None
             version=self.ingest.ingest_document(path,self.metadata).document_version_id
             labels={"entity_ids":["A"],"industries":["auto"],"regions":["CN"]}
@@ -144,8 +164,8 @@ class PipelineTests(test_knowledge_mysql.KnowledgeMySQLTests):
                 self.assertEqual(stored,{**labels,"_index_fingerprint":"replacement-index"})
 
     def test_initial_index_failure_rejects_rebuild_and_allows_normal_retry(self):
-        import json
-        connect = lambda: self.connect(self.database)
+        def connect():
+            return self.connect(self.database)
         with connect() as db, db.cursor() as cursor:
             for name in ("011_knowledge_metrics.sql", "012_knowledge_index.sql"):
                 for sql in Path("backend/migrations", name).read_text(encoding="utf-8-sig").split(";"):

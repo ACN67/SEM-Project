@@ -37,5 +37,6 @@ def verify(executable, root):
     print(root)
 
 if __name__=="__main__":
-    root=Path(sys.argv[2]);root.mkdir(parents=True,exist_ok=True)
+    root=Path(sys.argv[2])
+    root.mkdir(parents=True,exist_ok=True)
     verify(Path(sys.argv[1]),root)

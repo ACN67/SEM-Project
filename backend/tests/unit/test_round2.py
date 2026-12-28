@@ -47,7 +47,7 @@ class RoundTwo(unittest.TestCase):
     def setUpClass(cls):
         cls.rows = []
         for item in DOCS:
-            if "sha256" in item:
+            if "sha256" in item and item["file"].endswith(".csv"):
                 path, record = source(item)
                 cls.rows.extend(parse_tabular(path, path.name, record))
         cls.nev = [row for row in cls.rows if row.evidence.document_id[:2] in {"16", "17", "18", "54", "55"}]
@@ -67,7 +67,7 @@ class RoundTwo(unittest.TestCase):
                 self.assertIn(str(ev.published_at), ev.source_url)
                 if x.entity_id in reports:
                     self.assertTrue(ev.source_url.endswith(reports[x.entity_id]))
-            elif x.granularity == "year":
+            elif x.granularity == "year" and x.region == "中国":
                 self.assertEqual(ev.title, x.period + "年12月汽车工业经济运行情况")
                 annual[x.period] = ev.source_url
         self.assertEqual(len(set(annual.values())), 4)
@@ -199,3 +199,142 @@ class RoundTwo(unittest.TestCase):
         table.rows[0][1].text = "240 辆"
         doc = Document(BytesIO(render_docx(snap, asset_resolver=lambda *_: render_chart_png(snap.charts[0]))))
         self.assertEqual([cell.text for cell in doc.tables[0].rows[1].cells], ["合计", "240[1]"])
+
+    def test_r02_entity_alias_normalization_and_gap_dedup(self):
+        from backend.app.generation.service import _known_gaps
+        from backend.app.orchestration.service import _normalize_entity_ids
+
+        self.assertEqual(_normalize_entity_ids(["比亚迪", "上汽集团"]), ["byd", "saic"])
+        self.assertEqual(_normalize_entity_ids(["BYD", "比亚迪", "SAIC"]), ["byd", "saic"])
+        self.assertEqual(_normalize_entity_ids(["蔚来", "小鹏"]), ["蔚来", "小鹏"])
+        self.assertEqual(_normalize_entity_ids(["中芯国际", "北方华创"]), ["中芯国际", "北方华创"])
+
+        ctx = m.ChapterInput(
+            run_id="r1",
+            spec=m.Comparison(
+                report_type="enterprise_comparison",
+                template_id="enterprise_comparison_v1",
+                industry="新能源汽车",
+                region="中国",
+                period=m.Period(**{"from": "2023", "to": "2024"}),
+                companies=["比亚迪", "上汽集团"],
+            ),
+            template_ref=m.TemplateRef(template_id="enterprise_comparison_v1", version=2),
+            source_version_ids=[],
+            facts_version="f0",
+            facts=[],
+            task=m.Task(
+                chapter_id="operations",
+                section_key="operations",
+                title="经营指标",
+                order=3,
+                required=True,
+                depends_on=[],
+                research_questions=["研发投入差异"],
+                evidence_requirements=["年报研发投入"],
+                required_metrics=["rd_investment"],
+                desired_chart="bar",
+            ),
+            predecessors=[],
+            evidences=[],
+            metrics=[],
+            gaps=[
+                m.Gap(
+                    question="rd_investment:required",
+                    code="MISSING_REQUIRED_METRIC",
+                    reason="未提供必需指标 rd_investment",
+                    required=True,
+                )
+            ],
+        )
+        gaps = _known_gaps(ctx)
+        self.assertEqual(
+            [g.code for g in gaps],
+            ["MISSING_REQUIRED_METRIC", "COVERAGE_INSUFFICIENT"],
+        )
+
+    def test_validation_approx_fullwidth_header_and_cited_excerpt(self):
+        rd = metric(value="54160964000", unit="元")
+        sales = metric(value="1234076", unit="辆")
+        ev_retail = evidence().model_copy(update={"excerpt": "2024年上汽新能源汽车零售136.8万辆，同比增长近30%。"})
+
+        # Explicit approximation "约为542亿元" matches 541.61亿元; bare "542亿元" still blocks
+        ok_approx = validate_chapter(chapter(blocks=[paragraph(text="研发投入约为542亿元。")]), [ev_retail], [rd])
+        self.assertEqual([x.code for x in ok_approx.issues], [])
+        bad_bare = validate_chapter(chapter(blocks=[paragraph(text="研发投入为542亿元。")]), [ev_retail], [rd])
+        self.assertEqual([x.code for x in bad_bare.issues], ["METRIC_VALUE_MISMATCH"])
+
+        # Cited excerpt figure (136.8万辆 retail) coexisting with structured sales metric (123.41万辆)
+        ok_cited = validate_chapter(
+            chapter(blocks=[paragraph(text="年度销量为123.41万辆，年报同时披露终端零售136.8万辆。")]),
+            [ev_retail],
+            [sales],
+        )
+        self.assertEqual([x.code for x in ok_cited.issues], [])
+
+        # Negative security gate: misattributing cited retail figure (136.8) alone as annual sales MUST block
+        bad_misattributed = validate_chapter(
+            chapter(blocks=[paragraph(text="年度销量为136.8万辆。")]),
+            [ev_retail],
+            [sales],
+        )
+        self.assertEqual([x.code for x in bad_misattributed.issues], ["METRIC_VALUE_MISMATCH"])
+
+        # Negative security gate: approx cell "约999" and malformed thousands "1，23.4076" MUST block
+        bad_cells = m.Table(
+            type="table",
+            block_id="t_bad_cells",
+            columns=["销量（万辆）"],
+            rows=[
+                [m.Cell(text="约999", metric_ids=["m1"], evidence_ids=["ev1"])],
+                [m.Cell(text="1，23.4076", metric_ids=["m1"], evidence_ids=["ev1"])],
+            ],
+        )
+        bad_tbl_res = validate_chapter(chapter(blocks=[bad_cells]), [ev_retail], [sales])
+        self.assertEqual([x.code for x in bad_tbl_res.issues], ["METRIC_VALUE_MISMATCH", "METRIC_VALUE_MISMATCH"])
+
+        # Fullwidth comma & slash header unit
+        tbl = m.Table(
+            type="table",
+            block_id="t_slash",
+            columns=["销量/万辆"],
+            rows=[[m.Cell(text="1，286.6", metric_ids=["m1"], evidence_ids=["ev1"])]],
+        )
+        ok_tbl = validate_chapter(
+            chapter(blocks=[tbl]),
+            [ev_retail],
+            [metric(value="12866000", unit="辆")],
+        )
+        self.assertEqual([x.code for x in ok_tbl.issues], [])
+
+    def test_overseas_and_investment_query_builder(self):
+        from backend.app.orchestration.service import _build_chapter_terms
+
+        ov_spec = m.Overseas(
+            report_type="overseas_assessment",
+            template_id="overseas_assessment_v1",
+            industry="新能源汽车",
+            region="欧洲",
+            origin="中国",
+            target_market="欧洲",
+            product="纯电动乘用车",
+            period=m.Period(**{"from": "2023", "to": "2024"}),
+            as_of="2025-06-30",
+        )
+        ov_task = m.Task(
+            chapter_id="scope",
+            section_key="scope",
+            title="产品与目标市场",
+            order=1,
+            required=True,
+            depends_on=[],
+            research_questions=["依据本次报告的 origin、target_market、product 和 as_of，确认产品、原产地、目标市场及统计边界。"],
+            evidence_requirements=[],
+            required_metrics=[],
+            desired_chart=None,
+        )
+        terms, fallback = _build_chapter_terms(ov_spec, ov_task)
+        joined = " ".join(terms + list(fallback))
+        self.assertIn("纯电动乘用车", joined)
+        self.assertIn("反补贴税", joined)
+        self.assertNotIn("origin", " ".join(terms))

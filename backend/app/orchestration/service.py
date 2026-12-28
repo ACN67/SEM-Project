@@ -7,6 +7,7 @@ service protocols; this module is the only writer of job/version/report state.
 """
 from __future__ import annotations
 
+import inspect
 import logging
 import re
 from collections import Counter
@@ -45,15 +46,140 @@ EXPORT_URL = "/api/v1/exports/{}"
 WORKER_LOST_AFTER = timedelta(seconds=90)
 MAX_ATTEMPTS = 3
 TRANSIENT_EXTRA = 2
-FORMAT_EXTRA = 1
+FORMAT_EXTRA = 2
 FORMAT_CODES = {"INVALID_MODEL_OUTPUT", "INVALID_EVIDENCE_REF", "QUALITY_BLOCK"}
 RETRYABLE_QUALITY_CODES = {
     "METRIC_VALUE_MISMATCH",
+    "METRIC_UNIT_MISMATCH",
+    "METRIC_PERIOD_MISMATCH",
     "INVALID_EVIDENCE_REF",
     "INVALID_METRIC_REF",
     "MISSING_CHART_REQUEST",
     "TABLE_WIDTH_MISMATCH",
 }
+ENTITY_ALIASES = {
+    "byd": "byd",
+    "比亚迪": "byd",
+    "比亚迪股份有限公司": "byd",
+    "saic": "saic",
+    "上汽": "saic",
+    "上汽集团": "saic",
+    "上海汽车集团股份有限公司": "saic",
+}
+ENTITY_DISPLAY_NAMES = {
+    "byd": ("比亚迪", "byd"),
+    "saic": ("上汽集团", "上汽", "saic"),
+}
+
+
+def _normalize_entity_id(name: str) -> str:
+    cleaned = name.strip()
+    return ENTITY_ALIASES.get(cleaned.lower(), ENTITY_ALIASES.get(cleaned, cleaned))
+
+
+def _normalize_entity_ids(companies: Iterable[str]) -> list[str]:
+    result: list[str] = []
+    seen: set[str] = set()
+    for item in companies:
+        canonical = _normalize_entity_id(item)
+        if canonical and canonical not in seen:
+            seen.add(canonical)
+            result.append(canonical)
+    return result
+
+
+def _entity_match_keywords(raw_companies: Iterable[str], entity_ids: Iterable[str]) -> tuple[str, ...]:
+    keywords: list[str] = []
+    for item in raw_companies:
+        cleaned = item.strip()
+        if cleaned and cleaned not in keywords:
+            keywords.append(cleaned)
+    for eid in entity_ids:
+        for alias in ENTITY_DISPLAY_NAMES.get(eid, (eid,)):
+            if alias not in keywords:
+                keywords.append(alias)
+    return tuple(keywords)
+
+
+_INDICATOR_LABELS = {
+    "sales": "销量",
+    "rd_investment": "研发投入",
+    "bev_registrations": "纯电动乘用车新注册量",
+    "nev_output": "新能源汽车产量",
+}
+_GRANULARITY_LABELS = {"quarter": "季度", "year": "年度", "month": "月度"}
+
+
+def _build_chapter_terms(spec: m.Spec, task: m.Task) -> tuple[list[str], tuple[str, ...]]:
+    """Build domain-aware retrieval queries from report spec parameters and chapter task."""
+    terms: list[str] = [task.title]
+    # Include clean research questions; strip raw English spec placeholder noise if present.
+    for q in task.research_questions:
+        cleaned = re.sub(
+            r"依据本次报告的\s*[a-zA-Z_、,，\s和]+，?",
+            "",
+            q,
+        ).strip()
+        if cleaned:
+            terms.append(cleaned)
+
+    focus_items = [f.strip() for f in (getattr(spec, "focus", None) or []) if f.strip()]
+    period_span = f"{spec.period.from_}-{spec.period.to}年"
+    fallback: list[str] = [f"{spec.region}{spec.industry}", spec.industry, spec.region]
+
+    if spec.report_type == "industry_analysis":
+        terms.append(f"{spec.region}{spec.industry}{task.title} {period_span}")
+        if focus_items:
+            terms.append(f"{spec.industry} {' '.join(focus_items)}")
+        if spec.industry == "新能源汽车":
+            if task.chapter_id == "policy":
+                terms.append("节能降碳行动方案 新能源汽车购买限制 充电基础设施建设")
+            elif task.chapter_id == "chain":
+                terms.append("宁德时代年度报告 动力电池系统销量 电芯质量能量密度")
+    elif spec.report_type == "industry_prosperity":
+        ind_label = _INDICATOR_LABELS.get(getattr(spec, "indicator", ""), getattr(spec, "indicator", ""))
+        gran_label = _GRANULARITY_LABELS.get(getattr(spec, "granularity", ""), getattr(spec, "granularity", ""))
+        terms.append(f"{spec.region}{spec.industry}{gran_label}{ind_label}走势 同比变化 {period_span}")
+        fallback.insert(0, f"{spec.region}{spec.industry}{gran_label}{ind_label}")
+    elif spec.report_type == "investment_attraction":
+        segment = (getattr(spec, "target_segment", "") or "").strip()
+        terms.append(f"{spec.region}{spec.industry} {segment} {task.title}".strip())
+        if focus_items:
+            terms.append(f"{spec.region}{spec.industry} {' '.join(focus_items)}")
+        if task.chapter_id in ("demand", "constraints", "contact"):
+            terms.append(f"{spec.region}新能源汽车产业规划 整车产能 动力电池配套 招商政策")
+        elif task.chapter_id == "capability":
+            terms.append(f"{spec.industry} {segment} 动力电池企业 年报 产能布局 核心零部件".strip())
+        fallback.insert(0, f"{spec.region}{spec.industry}{segment}")
+    elif spec.report_type == "overseas_assessment":
+        origin = (getattr(spec, "origin", "") or "").strip()
+        market = (getattr(spec, "target_market", "") or spec.region).strip()
+        product = (getattr(spec, "product", "") or spec.industry).strip()
+        terms.append(f"{origin}{product}出口{market} {task.title}")
+        is_eu_nev = spec.industry == "新能源汽车" and market in ("欧洲", "德国", "欧盟")
+        if task.chapter_id == "scope":
+            terms.append(f"{origin}{product}出口{market} 关税 市场准入 统计边界")
+            if is_eu_nev:
+                terms.append(f"{origin}{product}出口{market}反补贴税 整车型式批准 市场准入")
+                terms.append(f"{market}纯电动乘用车新注册量 补贴退坡 统计公报")
+        elif task.chapter_id == "market":
+            terms.append(f"{market}{product} 销量 注册量 统计 同比")
+            if is_eu_nev:
+                terms.append(f"{market}纯电动乘用车新注册量 KBA 德国 BEV 注册量 同比")
+        elif task.chapter_id == "policy":
+            terms.append(f"{market} {product} 关税 贸易政策 市场准入 补贴政策")
+            if is_eu_nev:
+                terms.append("欧盟对华纯电动汽车反补贴税 关税 2024/2754 型式批准 2018/858 补贴终止")
+        elif task.chapter_id in ("risk", "entry", "summary"):
+            terms.append(f"{origin}{product}出口{market} 贸易壁垒 政策风险 准入建议")
+            if is_eu_nev:
+                terms.append(f"{origin}{product}出口{market}反补贴税 补贴终止 市场准入风险")
+        fallback.insert(0, f"{origin}{product}出口{market}")
+        if is_eu_nev:
+            fallback.insert(1, f"{origin}{product}出口{market}反补贴税")
+            fallback.insert(2, f"{market}纯电动乘用车新注册量")
+
+    return terms, tuple(dict.fromkeys(f for f in fallback if f))
 
 
 def _error(code: str, message: str, *, retryable: bool = False, **details) -> ServiceError:
@@ -175,6 +301,7 @@ class OrchestrationService:
         max_parallel_chapters: int = 2,
         budget_cny: Decimal = Decimal("100.00"),
         per_call_reserve_cny: Decimal = Decimal("0.10"),
+        worker_lost_after: timedelta = WORKER_LOST_AFTER,
         ingest_runner: Callable[[str], object] | None = None,
         clock: Callable[[], datetime] | None = None,
         sleeper: Callable[[float], None] = time.sleep,
@@ -194,6 +321,7 @@ class OrchestrationService:
         self.top_k = top_k
         self.budget_cny = budget_cny
         self.per_call_reserve_cny = per_call_reserve_cny
+        self.worker_lost_after = worker_lost_after
         self.ingest_runner = ingest_runner
         self.clock = clock or (lambda: datetime.now(_UTC))
         self.sleeper = sleeper
@@ -261,23 +389,78 @@ class OrchestrationService:
         self, task: m.Task, frozen_run: m.FrozenRun, predecessors: list[m.Summary]
     ) -> m.ChapterInput:
         spec = frozen_run.spec
+        raw_companies = list(getattr(spec, "companies", []) or [])
+        entity_ids = _normalize_entity_ids(raw_companies)
         filters = m.Filters(
-            entity_ids=list(getattr(spec, "companies", []) or []),
+            entity_ids=entity_ids,
             regions=[spec.region],
             industries=[spec.industry],
             as_of=spec.as_of,
         )
-        terms = [task.title, *task.research_questions]
-        if spec.industry == "新能源汽车":
-            if task.chapter_id == "policy":
-                terms.append("节能降碳行动方案 新能源汽车购买限制 充电基础设施建设")
-            elif task.chapter_id == "chain":
-                terms.append("宁德时代年度报告 动力电池系统销量 电芯质量能量密度")
+        terms, fallback_terms = _build_chapter_terms(spec, task)
         evidences = self._retrieve_union(
             terms, filters, frozen_run.source_version_ids,
-            fallback_terms=(spec.industry, spec.region),
+            fallback_terms=fallback_terms,
         )
         raw_metrics = self.knowledge.get_metrics(filters, frozen_run.source_version_ids)
+        if (
+            spec.report_type == "investment_attraction"
+            and task.chapter_id == "capability"
+            and spec.region != "中国"
+            and (evidences or raw_metrics)
+        ):
+            # Region demand is anchored on spec.region; enterprise capability may also
+            # draw on national public annual reports for candidate suppliers.
+            national_filters = m.Filters(
+                entity_ids=filters.entity_ids,
+                regions=["中国"],
+                industries=filters.industries,
+                as_of=filters.as_of,
+            )
+            segment = (getattr(spec, "target_segment", "") or "").strip()
+            cap_terms = [
+                f"{spec.industry} {segment} 动力电池 企业年报 产能与技术".strip(),
+                "宁德时代年度报告 动力电池系统销量 电芯",
+                "比亚迪年度报告 新能源汽车 动力电池",
+            ]
+            extra_cap = self._retrieve_union(
+                cap_terms,
+                national_filters,
+                frozen_run.source_version_ids,
+                fallback_terms=(f"{spec.industry}{segment}",),
+            )
+            existing_ids = {ev.evidence_id for ev in evidences}
+            for ev in extra_cap[:6]:
+                if ev.evidence_id not in existing_ids:
+                    evidences.append(ev)
+                    existing_ids.add(ev.evidence_id)
+        if (
+            spec.report_type == "enterprise_comparison"
+            and entity_ids
+            and (raw_metrics or evidences)
+        ):
+            keywords = _entity_match_keywords(raw_companies, entity_ids)
+            broad_filters = m.Filters(
+                entity_ids=[],
+                regions=filters.regions,
+                industries=filters.industries,
+                as_of=filters.as_of,
+            )
+            entity_terms = [f"{kw} {task.title}" for kw in keywords if len(kw) >= 2][:4]
+            extra_hits = self._retrieve_union(
+                [*entity_terms, *terms],
+                broad_filters,
+                frozen_run.source_version_ids,
+                fallback_terms=tuple(kw for kw in keywords if len(kw) >= 2),
+            )
+            existing_ids = {ev.evidence_id for ev in evidences}
+            for ev in extra_hits:
+                if ev.evidence_id in existing_ids:
+                    continue
+                haystack = f"{ev.title} {ev.excerpt}".lower()
+                if any(kw.lower() in haystack for kw in keywords):
+                    evidences.append(ev)
+                    existing_ids.add(ev.evidence_id)
         calculation = self.quality.calculate_metrics(raw_metrics, task)
         evidences, metrics = self._merge_package(
             frozen_run.run_id, evidences, calculation.metrics,
@@ -426,7 +609,7 @@ class OrchestrationService:
     def run_cycle(self) -> dict:
         """One worker pass: recovery, ingest processing, one job, one export."""
         now = self.clock()
-        lost = self.store.fail_stale_jobs(now - WORKER_LOST_AFTER, now)
+        lost = self.store.fail_stale_jobs(now - self.worker_lost_after, now)
         for job_id in lost:
             logger.warning("job %s marked WORKER_LOST", job_id)
             job = self.store.get_job(job_id)
@@ -599,13 +782,20 @@ class OrchestrationService:
         transient = 0
         format_retries = 0
         attempt = 0
+        repair_feedback: list[dict] | None = None
+        last_error_sig: tuple[str, ...] | None = None
         while True:
             current = self.store.get_job(job_id)
             chapter = next(c for c in current.chapters if c.chapter_id == chapter_id)
             if current.status != 'RUNNING' or chapter.status != 'RUNNING' or chapter.attempt_id != attempt_id:
                 return attempt_id, None
             attempt += 1
+            self.store.heartbeat_job(job_id, self.clock())
             try:
+                if repair_feedback:
+                    return attempt_id, self._generate_and_check(
+                        job_id, frozen, task, repair_feedback=repair_feedback,
+                    )
                 return attempt_id, self._generate_and_check(job_id, frozen, task)
             except ServiceError as exc:
                 error = exc.error
@@ -614,6 +804,22 @@ class OrchestrationService:
                 if error.code in FORMAT_CODES:
                     if format_retries >= FORMAT_EXTRA:
                         return attempt_id, error
+                    details_list = error.details.get("issue_details") if isinstance(error.details, dict) else None
+                    if isinstance(details_list, list) and details_list:
+                        sig = tuple(sorted(
+                            f"{d.get('code')}:{d.get('block_id')}:{d.get('description')}"
+                            for d in details_list if isinstance(d, dict)
+                        ))
+                        if last_error_sig is not None and sig == last_error_sig:
+                            return attempt_id, error
+                        last_error_sig = sig
+                        repair_feedback = details_list
+                    else:
+                        repair_feedback = [{
+                            "code": error.code,
+                            "chapter_id": chapter_id,
+                            "description": error.message,
+                        }]
                     format_retries += 1
                 else:
                     if transient >= TRANSIENT_EXTRA:
@@ -686,12 +892,15 @@ class OrchestrationService:
                     changed = True
 
     def _generate_and_check(
-        self, job_id: str, frozen: m.FrozenRun, task: m.Task
+        self,
+        job_id: str,
+        frozen: m.FrozenRun,
+        task: m.Task,
+        *,
+        repair_feedback: list[dict] | None = None,
     ) -> _ChapterResult:
         job = self.store.get_job(job_id)
         assert job is not None
-        with self._lock:
-            self._reserve_budget(job_id, task.chapter_id)
         chapters = {record.chapter_id: record for record in job.chapters}
         predecessors = [
             summarize_chapter(chapters[dep].content)
@@ -699,10 +908,15 @@ class OrchestrationService:
             if dep in chapters and chapters[dep].content is not None
         ]
         context = self.prepare_chapter_context(task, frozen, predecessors)
-        if task.depends_on:
-            chapter = self.generation.generate_synthesis(context)
+        if context.evidences:
+            self.store.heartbeat_job(job_id, self.clock())
+            with self._lock:
+                self._reserve_budget(job_id, task.chapter_id)
+        gen_fn = self.generation.generate_synthesis if task.depends_on else self.generation.generate_chapter
+        if repair_feedback and "repair_feedback" in inspect.signature(gen_fn).parameters:
+            chapter = gen_fn(context, repair_feedback=repair_feedback)
         else:
-            chapter = self.generation.generate_chapter(context)
+            chapter = gen_fn(context)
         quality = self.quality.validate_chapter(chapter, context.evidences, context.metrics)
         blocking_issues = [
             issue for issue in quality.issues if issue.severity == "BLOCK"
@@ -713,6 +927,17 @@ class OrchestrationService:
                 "QUALITY_BLOCK", "章节质量检查存在 BLOCK 问题。",
                 retryable=retryable,
                 issues=[issue.issue_id for issue in blocking_issues],
+                issue_details=[
+                    {
+                        "issue_id": issue.issue_id,
+                        "code": issue.code,
+                        "chapter_id": issue.location.chapter_id if issue.location else task.chapter_id,
+                        "block_id": issue.location.block_id if issue.location else None,
+                        "related_ids": list(issue.related_ids),
+                        "description": issue.description,
+                    }
+                    for issue in blocking_issues
+                ],
             )
         charts = self.quality.build_charts(
             chapter.chapter_id, context.metrics, chapter.chart_requests,

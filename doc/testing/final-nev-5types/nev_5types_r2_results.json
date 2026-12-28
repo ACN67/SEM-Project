@@ -1,0 +1,680 @@
+{
+  "health": {
+    "status": "ok",
+    "mode": "production",
+    "database_configured": true,
+    "model_configured": true,
+    "model_name": "deepseek-flash"
+  },
+  "results": [
+    {
+      "tag": "E01_industry_analysis",
+      "typeLabel": "产业分析",
+      "fields": {
+        "#field-industry": "新能源汽车",
+        "#field-region": "中国",
+        "#field-period-from": "2022",
+        "#field-period-to": "2024",
+        "#field-as_of": "2025-06-30",
+        "#field-focus": "出口增长\n动力电池产业链"
+      },
+      "startedAt": "2026-12-27T20:57:09.971Z",
+      "frontendChecks": {
+        "citationDrawerOpened": true
+      },
+      "createStatus": 202,
+      "job_id": "64a6dae4af63468e8bb821e4ea1d23ba",
+      "report_id": "2c5899610829467ea65bb612f7fc62b2",
+      "finishedAt": "2026-12-27T21:02:34.193Z",
+      "elapsed_s": 324.2,
+      "job": {
+        "job_id": "64a6dae4af63468e8bb821e4ea1d23ba",
+        "report_id": "2c5899610829467ea65bb612f7fc62b2",
+        "run_id": "b8166f9efd26470f8a0d7e611bd50e69",
+        "status": "COMPLETED_WITH_WARNINGS",
+        "stage": null,
+        "chapters": [
+          {
+            "chapter_id": "chain",
+            "status": "SUCCEEDED",
+            "attempt_id": "5420b0b15e2640a7b3839564af5b79a1",
+            "retries": 0,
+            "error": null
+          },
+          {
+            "chapter_id": "competition",
+            "status": "SUCCEEDED",
+            "attempt_id": "fc135da8dc4f47b996215098652c6741",
+            "retries": 0,
+            "error": null
+          },
+          {
+            "chapter_id": "conclusion",
+            "status": "SUCCEEDED",
+            "attempt_id": "7985dede89144dd49385e29221afaf0f",
+            "retries": 0,
+            "error": null
+          },
+          {
+            "chapter_id": "market",
+            "status": "SUCCEEDED",
+            "attempt_id": "9c30419f5afb4752975faa7bb8573697",
+            "retries": 0,
+            "error": null
+          },
+          {
+            "chapter_id": "overview",
+            "status": "SUCCEEDED",
+            "attempt_id": "0841baefe86f4a9aaf9acade42d27f94",
+            "retries": 0,
+            "error": null
+          },
+          {
+            "chapter_id": "policy",
+            "status": "SUCCEEDED",
+            "attempt_id": "1864281586454e83a837529f1a90d407",
+            "retries": 0,
+            "error": null
+          },
+          {
+            "chapter_id": "summary",
+            "status": "SUCCEEDED",
+            "attempt_id": "d07901f540f541bea1f59696b4f79016",
+            "retries": 0,
+            "error": null
+          },
+          {
+            "chapter_id": "trend",
+            "status": "SUCCEEDED",
+            "attempt_id": "a3f269915c914c6d95f22709133f35e2",
+            "retries": 0,
+            "error": null
+          }
+        ],
+        "result_version_id": "c496c202f59b4152a85d9a63005ff862",
+        "updated_at": "2026-12-27T21:02:31.339268Z",
+        "estimated_cost_cny": "0.8000",
+        "error": null
+      },
+      "snapshotSummary": {
+        "chapters": 8,
+        "charts": 3,
+        "evidences": 69,
+        "metrics": 41,
+        "quality_issues": [
+          {
+            "issue_id": "issue_fb4554b9436831a3",
+            "severity": "WARN",
+            "code": "UNVERIFIED_NUMBER",
+            "location": {
+              "chapter_id": "chain",
+              "block_id": "chain-p2"
+            },
+            "description": "正文含有未关联指标的数值，无法完成程序核验",
+            "related_ids": []
+          },
+          {
+            "issue_id": "issue_19bf9e9151785550",
+            "severity": "WARN",
+            "code": "UNVERIFIED_NUMBER",
+            "location": {
+              "chapter_id": "chain",
+              "block_id": "chain-p4"
+            },
+            "description": "正文含有未关联指标的数值，无法完成程序核验",
+            "related_ids": []
+          },
+          {
+            "issue_id": "issue_9dcc41f13622ed83",
+            "severity": "WARN",
+            "code": "UNVERIFIED_NUMBER",
+            "location": {
+              "chapter_id": "market",
+              "block_id": "market-p5"
+            },
+            "description": "正文含有未关联指标的数值，无法完成程序核验",
+            "related_ids": []
+          },
+          {
+            "issue_id": "issue_46bd9a2446d493b7",
+            "severity": "WARN",
+            "code": "UNVERIFIED_NUMBER",
+            "location": {
+              "chapter_id": "policy",
+              "block_id": "policy_p2"
+            },
+            "description": "正文含有未关联指标的数值，无法完成程序核验",
+            "related_ids": []
+          }
+        ]
+      },
+      "exports": {
+        "docx": {
+          "status": "READY",
+          "export_id": "2cc916255c484e84829d80dca8d0df2f",
+          "size_bytes": 218275,
+          "file": "C:\\Users\\Keshu\\.gemini\\antigravity\\brain\\77191388-b8f6-4e13-bbd8-d3841d9b6100\\scratch\\five_nev_eval_r2\\exports\\E01_industry_analysis.docx"
+        },
+        "pdf": {
+          "status": "READY",
+          "export_id": "3f5c744456c54e63b9f9c6da6167c61c",
+          "size_bytes": 647397,
+          "file": "C:\\Users\\Keshu\\.gemini\\antigravity\\brain\\77191388-b8f6-4e13-bbd8-d3841d9b6100\\scratch\\five_nev_eval_r2\\exports\\E01_industry_analysis.pdf"
+        }
+      }
+    },
+    {
+      "tag": "E02_enterprise_comparison",
+      "typeLabel": "企业对标",
+      "fields": {
+        "#field-industry": "新能源汽车",
+        "#field-region": "中国",
+        "#field-period-from": "2023",
+        "#field-period-to": "2024",
+        "#field-as_of": "2025-06-30",
+        "#field-companies": "比亚迪\n上汽集团"
+      },
+      "startedAt": "2026-12-27T21:02:48.448Z",
+      "frontendChecks": {
+        "citationDrawerOpened": true
+      },
+      "createStatus": 202,
+      "job_id": "4566bdd20a3645b09aae3b9f621d424f",
+      "report_id": "00249516244149378fac4a08c6969f80",
+      "finishedAt": "2026-12-27T21:09:26.794Z",
+      "elapsed_s": 398.3,
+      "job": {
+        "job_id": "4566bdd20a3645b09aae3b9f621d424f",
+        "report_id": "00249516244149378fac4a08c6969f80",
+        "run_id": "c5efe59e033f4c00a7f474c16d8650ed",
+        "status": "COMPLETED",
+        "stage": null,
+        "chapters": [
+          {
+            "chapter_id": "conclusion",
+            "status": "SUCCEEDED",
+            "attempt_id": "d6d7c47a05544a0581ae139454006213",
+            "retries": 0,
+            "error": null
+          },
+          {
+            "chapter_id": "differences",
+            "status": "SUCCEEDED",
+            "attempt_id": "b6736c96bd0b4f53b53a23f904989dcc",
+            "retries": 0,
+            "error": null
+          },
+          {
+            "chapter_id": "operations",
+            "status": "SUCCEEDED",
+            "attempt_id": "7a7da99519ba4fb2a3276c363c101cc3",
+            "retries": 0,
+            "error": null
+          },
+          {
+            "chapter_id": "profiles",
+            "status": "SUCCEEDED",
+            "attempt_id": "ed08d1fbcc7c45f0bd5172b51759a2d4",
+            "retries": 1,
+            "error": null
+          },
+          {
+            "chapter_id": "risks",
+            "status": "SUCCEEDED",
+            "attempt_id": "37cb64485baa4c7b9b1be48de01e0b9f",
+            "retries": 1,
+            "error": null
+          },
+          {
+            "chapter_id": "scope",
+            "status": "SUCCEEDED",
+            "attempt_id": "2ba6dbb9d04042d6b24e9f967a9e18f3",
+            "retries": 0,
+            "error": null
+          },
+          {
+            "chapter_id": "summary",
+            "status": "SUCCEEDED",
+            "attempt_id": "eca0845e300e417bb4d488b41c424198",
+            "retries": 1,
+            "error": null
+          },
+          {
+            "chapter_id": "technology",
+            "status": "SUCCEEDED",
+            "attempt_id": "2cb526936a624b8db9ba8812a2502227",
+            "retries": 0,
+            "error": null
+          }
+        ],
+        "result_version_id": "b6819c8e9cb147429c4b8e46a3fe7dac",
+        "updated_at": "2026-12-27T21:09:26.404713Z",
+        "estimated_cost_cny": "1.1000",
+        "error": null
+      },
+      "snapshotSummary": {
+        "chapters": 8,
+        "charts": 1,
+        "evidences": 34,
+        "metrics": 12,
+        "quality_issues": []
+      },
+      "exports": {
+        "docx": {
+          "status": "READY",
+          "export_id": "8a1d3f5d3f9f4641ab9c71022917683c",
+          "size_bytes": 122688,
+          "file": "C:\\Users\\Keshu\\.gemini\\antigravity\\brain\\77191388-b8f6-4e13-bbd8-d3841d9b6100\\scratch\\five_nev_eval_r2\\exports\\E02_enterprise_comparison.docx"
+        },
+        "pdf": {
+          "status": "READY",
+          "export_id": "41416fb33f6d4f589227615f93c539a0",
+          "size_bytes": 454863,
+          "file": "C:\\Users\\Keshu\\.gemini\\antigravity\\brain\\77191388-b8f6-4e13-bbd8-d3841d9b6100\\scratch\\five_nev_eval_r2\\exports\\E02_enterprise_comparison.pdf"
+        }
+      }
+    },
+    {
+      "tag": "E03_industry_prosperity",
+      "typeLabel": "产业景气",
+      "fields": {
+        "#field-industry": "新能源汽车",
+        "#field-region": "中国",
+        "#field-period-from": "2023",
+        "#field-period-to": "2024",
+        "#field-indicator": "sales",
+        "#field-granularity": "quarter",
+        "#field-as_of": "2025-06-30"
+      },
+      "startedAt": "2026-12-27T21:09:40.981Z",
+      "frontendChecks": {
+        "citationDrawerOpened": true
+      },
+      "createStatus": 202,
+      "job_id": "3a43c4be30ba40f8af6cf84d98a1e5cd",
+      "report_id": "ba47924a3e6e442f9e4074e05396c681",
+      "finishedAt": "2026-12-27T21:14:28.547Z",
+      "elapsed_s": 287.6,
+      "job": {
+        "job_id": "3a43c4be30ba40f8af6cf84d98a1e5cd",
+        "report_id": "ba47924a3e6e442f9e4074e05396c681",
+        "run_id": "bb06876c31fd4184a7a8faffa13ea08d",
+        "status": "COMPLETED",
+        "stage": null,
+        "chapters": [
+          {
+            "chapter_id": "change",
+            "status": "SUCCEEDED",
+            "attempt_id": "ee2840146876447ca60137726ae17f2c",
+            "retries": 0,
+            "error": null
+          },
+          {
+            "chapter_id": "conclusion",
+            "status": "SUCCEEDED",
+            "attempt_id": "67eb218dca83414d881bf67bc055994c",
+            "retries": 0,
+            "error": null
+          },
+          {
+            "chapter_id": "drivers",
+            "status": "SUCCEEDED",
+            "attempt_id": "c82af97e40384ecbaa919d5b2a2b4681",
+            "retries": 0,
+            "error": null
+          },
+          {
+            "chapter_id": "quarterly",
+            "status": "SUCCEEDED",
+            "attempt_id": "4364f163ae9a43d682a27f31f31101cc",
+            "retries": 0,
+            "error": null
+          },
+          {
+            "chapter_id": "scope",
+            "status": "SUCCEEDED",
+            "attempt_id": "bfce9a4e80d4496c94ecba7a22c6f185",
+            "retries": 0,
+            "error": null
+          },
+          {
+            "chapter_id": "summary",
+            "status": "SUCCEEDED",
+            "attempt_id": "d229b27f3d604aff843c107f491268bb",
+            "retries": 0,
+            "error": null
+          }
+        ],
+        "result_version_id": "9dbc296e9e284ec3ad8c0d85ee8d37c8",
+        "updated_at": "2026-12-27T21:14:26.443870Z",
+        "estimated_cost_cny": "0.6000",
+        "error": null
+      },
+      "snapshotSummary": {
+        "chapters": 6,
+        "charts": 2,
+        "evidences": 52,
+        "metrics": 41,
+        "quality_issues": []
+      },
+      "exports": {
+        "docx": {
+          "status": "READY",
+          "export_id": "d028cc0d8d9d4444ac67b6adff72c0a2",
+          "size_bytes": 179479,
+          "file": "C:\\Users\\Keshu\\.gemini\\antigravity\\brain\\77191388-b8f6-4e13-bbd8-d3841d9b6100\\scratch\\five_nev_eval_r2\\exports\\E03_industry_prosperity.docx"
+        },
+        "pdf": {
+          "status": "READY",
+          "export_id": "c419944c281b4c10b3ae34147f2eecd3",
+          "size_bytes": 449835,
+          "file": "C:\\Users\\Keshu\\.gemini\\antigravity\\brain\\77191388-b8f6-4e13-bbd8-d3841d9b6100\\scratch\\five_nev_eval_r2\\exports\\E03_industry_prosperity.pdf"
+        }
+      }
+    },
+    {
+      "tag": "E04_investment_attraction",
+      "typeLabel": "招商研判",
+      "fields": {
+        "#field-industry": "新能源汽车",
+        "#field-region": "合肥",
+        "#field-period-from": "2022",
+        "#field-period-to": "2025",
+        "#field-target_segment": "动力电池与整车配套",
+        "#field-focus": "产业链配套\n政策支持",
+        "#field-as_of": "2025-06-30"
+      },
+      "startedAt": "2026-12-27T21:14:42.665Z",
+      "frontendChecks": {
+        "citationDrawerOpened": true
+      },
+      "createStatus": 202,
+      "job_id": "2ca74fc0794641a49e922db4f2c10a7e",
+      "report_id": "c886f861552f48ba8eb6a9a8373cce2e",
+      "finishedAt": "2026-12-27T21:18:50.575Z",
+      "elapsed_s": 247.9,
+      "job": {
+        "job_id": "2ca74fc0794641a49e922db4f2c10a7e",
+        "report_id": "c886f861552f48ba8eb6a9a8373cce2e",
+        "run_id": "3b3f3931e5fc4895a6a11e551e4c8fc6",
+        "status": "COMPLETED",
+        "stage": null,
+        "chapters": [
+          {
+            "chapter_id": "capability",
+            "status": "SUCCEEDED",
+            "attempt_id": "71b707a2afed4012b3090078c57fc1d2",
+            "retries": 0,
+            "error": null
+          },
+          {
+            "chapter_id": "constraints",
+            "status": "SUCCEEDED",
+            "attempt_id": "9634e0bdd914417fba6540e8178cd9e5",
+            "retries": 0,
+            "error": null
+          },
+          {
+            "chapter_id": "contact",
+            "status": "SUCCEEDED",
+            "attempt_id": "3e542aee66be47a3827aa8ef11a85c48",
+            "retries": 0,
+            "error": null
+          },
+          {
+            "chapter_id": "demand",
+            "status": "SUCCEEDED",
+            "attempt_id": "f42456565c83463a804cc958c31c87f1",
+            "retries": 0,
+            "error": null
+          },
+          {
+            "chapter_id": "matching",
+            "status": "SUCCEEDED",
+            "attempt_id": "cbf6d376026f45d68f4602211b0cefb9",
+            "retries": 1,
+            "error": null
+          },
+          {
+            "chapter_id": "summary",
+            "status": "SUCCEEDED",
+            "attempt_id": "46dd7cc890474ee898d269635e9fd288",
+            "retries": 0,
+            "error": null
+          }
+        ],
+        "result_version_id": "ae992e8fec304d46800120c6832e72d7",
+        "updated_at": "2026-12-27T21:18:49.491566Z",
+        "estimated_cost_cny": "0.7000",
+        "error": null
+      },
+      "snapshotSummary": {
+        "chapters": 6,
+        "charts": 0,
+        "evidences": 18,
+        "metrics": 5,
+        "quality_issues": []
+      },
+      "exports": {
+        "docx": {
+          "status": "READY",
+          "export_id": "239b9000f2ca4a7498cdb2eeaf187b48",
+          "size_bytes": 46708,
+          "file": "C:\\Users\\Keshu\\.gemini\\antigravity\\brain\\77191388-b8f6-4e13-bbd8-d3841d9b6100\\scratch\\five_nev_eval_r2\\exports\\E04_investment_attraction.docx"
+        },
+        "pdf": {
+          "status": "READY",
+          "export_id": "b797818049e7480394713d97019e39db",
+          "size_bytes": 453785,
+          "file": "C:\\Users\\Keshu\\.gemini\\antigravity\\brain\\77191388-b8f6-4e13-bbd8-d3841d9b6100\\scratch\\five_nev_eval_r2\\exports\\E04_investment_attraction.pdf"
+        }
+      }
+    },
+    {
+      "tag": "E05_overseas_assessment",
+      "typeLabel": "出海研判",
+      "fields": {
+        "#field-industry": "新能源汽车",
+        "#field-origin": "中国",
+        "#field-target_market": "欧洲",
+        "#field-product": "纯电动乘用车",
+        "#field-period-from": "2023",
+        "#field-period-to": "2024",
+        "#field-as_of": "2025-06-30"
+      },
+      "startedAt": "2026-12-27T21:19:04.853Z",
+      "frontendChecks": {
+        "citationDrawerOpened": true
+      },
+      "createStatus": 202,
+      "job_id": "4e532e170d6549159d6291fa561135d1",
+      "report_id": "a891e053383b437798c3f6426a050c65",
+      "finishedAt": "2026-12-27T21:21:53.407Z",
+      "elapsed_s": 168.6,
+      "job": {
+        "job_id": "4e532e170d6549159d6291fa561135d1",
+        "report_id": "a891e053383b437798c3f6426a050c65",
+        "run_id": "8568ebefcd6544fc928f0d1b5cbfe80d",
+        "status": "COMPLETED_WITH_WARNINGS",
+        "stage": null,
+        "chapters": [
+          {
+            "chapter_id": "entry",
+            "status": "SUCCEEDED",
+            "attempt_id": "91acead47dd14a72a971783ab76a6662",
+            "retries": 0,
+            "error": null
+          },
+          {
+            "chapter_id": "market",
+            "status": "SUCCEEDED",
+            "attempt_id": "784b2862e1f64f46a8b1adbfe9524103",
+            "retries": 0,
+            "error": null
+          },
+          {
+            "chapter_id": "policy",
+            "status": "SUCCEEDED",
+            "attempt_id": "ade046f09a4a4719a50cb2561ef11210",
+            "retries": 0,
+            "error": null
+          },
+          {
+            "chapter_id": "risk",
+            "status": "SUCCEEDED",
+            "attempt_id": "18ac3f0b0f5c454d976a5f151df8abae",
+            "retries": 0,
+            "error": null
+          },
+          {
+            "chapter_id": "scope",
+            "status": "SUCCEEDED",
+            "attempt_id": "06b06a23649f40cb89a822fb0ad4149c",
+            "retries": 0,
+            "error": null
+          },
+          {
+            "chapter_id": "summary",
+            "status": "SUCCEEDED",
+            "attempt_id": "9ca4baa3ea1b408d9e60d31940f23cc6",
+            "retries": 0,
+            "error": null
+          }
+        ],
+        "result_version_id": "4001d2e48a404aea957a0f021b342b1d",
+        "updated_at": "2026-12-27T21:21:52.081921Z",
+        "estimated_cost_cny": "0.6000",
+        "error": null
+      },
+      "snapshotSummary": {
+        "chapters": 6,
+        "charts": 0,
+        "evidences": 9,
+        "metrics": 0,
+        "quality_issues": [
+          {
+            "issue_id": "issue_d5b203b86b1c78c8",
+            "severity": "WARN",
+            "code": "UNVERIFIED_NUMBER",
+            "location": {
+              "chapter_id": "entry",
+              "block_id": "entry_p1"
+            },
+            "description": "正文含有未关联指标的数值，无法完成程序核验",
+            "related_ids": []
+          },
+          {
+            "issue_id": "issue_9231a53c95a71f81",
+            "severity": "WARN",
+            "code": "UNVERIFIED_NUMBER",
+            "location": {
+              "chapter_id": "market",
+              "block_id": "mkt_p1"
+            },
+            "description": "正文含有未关联指标的数值，无法完成程序核验",
+            "related_ids": []
+          },
+          {
+            "issue_id": "issue_fe11e4e4bcefadf1",
+            "severity": "WARN",
+            "code": "UNVERIFIED_NUMBER",
+            "location": {
+              "chapter_id": "market",
+              "block_id": "mkt_p3"
+            },
+            "description": "正文含有未关联指标的数值，无法完成程序核验",
+            "related_ids": []
+          },
+          {
+            "issue_id": "issue_50105c7c170dc46a",
+            "severity": "WARN",
+            "code": "UNVERIFIED_NUMBER",
+            "location": {
+              "chapter_id": "policy",
+              "block_id": "p1"
+            },
+            "description": "正文含有未关联指标的数值，无法完成程序核验",
+            "related_ids": []
+          },
+          {
+            "issue_id": "issue_9a235186e15edf4d",
+            "severity": "WARN",
+            "code": "UNVERIFIED_NUMBER",
+            "location": {
+              "chapter_id": "policy",
+              "block_id": "p2"
+            },
+            "description": "正文含有未关联指标的数值，无法完成程序核验",
+            "related_ids": []
+          },
+          {
+            "issue_id": "issue_9ed7473bf2751de0",
+            "severity": "WARN",
+            "code": "UNVERIFIED_NUMBER",
+            "location": {
+              "chapter_id": "risk",
+              "block_id": "risk_p1"
+            },
+            "description": "正文含有未关联指标的数值，无法完成程序核验",
+            "related_ids": []
+          },
+          {
+            "issue_id": "issue_949cb511f8bee306",
+            "severity": "WARN",
+            "code": "UNVERIFIED_NUMBER",
+            "location": {
+              "chapter_id": "scope",
+              "block_id": "scope_para_3"
+            },
+            "description": "正文含有未关联指标的数值，无法完成程序核验",
+            "related_ids": []
+          },
+          {
+            "issue_id": "issue_ccbe11b9ce5265af",
+            "severity": "WARN",
+            "code": "UNVERIFIED_NUMBER",
+            "location": {
+              "chapter_id": "summary",
+              "block_id": "summary_p1"
+            },
+            "description": "正文含有未关联指标的数值，无法完成程序核验",
+            "related_ids": []
+          },
+          {
+            "issue_id": "issue_17dd0d31779a9996",
+            "severity": "WARN",
+            "code": "UNVERIFIED_NUMBER",
+            "location": {
+              "chapter_id": "summary",
+              "block_id": "summary_p2"
+            },
+            "description": "正文含有未关联指标的数值，无法完成程序核验",
+            "related_ids": []
+          }
+        ]
+      },
+      "exports": {
+        "docx": {
+          "status": "READY",
+          "export_id": "25fc902d0b154e489afadd5dffdf218c",
+          "size_bytes": 45808,
+          "file": "C:\\Users\\Keshu\\.gemini\\antigravity\\brain\\77191388-b8f6-4e13-bbd8-d3841d9b6100\\scratch\\five_nev_eval_r2\\exports\\E05_overseas_assessment.docx"
+        },
+        "pdf": {
+          "status": "READY",
+          "export_id": "81b635b0de6748cfa53ee1f0521bf113",
+          "size_bytes": 423685,
+          "file": "C:\\Users\\Keshu\\.gemini\\antigravity\\brain\\77191388-b8f6-4e13-bbd8-d3841d9b6100\\scratch\\five_nev_eval_r2\\exports\\E05_overseas_assessment.pdf"
+        }
+      }
+    }
+  ],
+  "consoleErrors": [
+    {
+      "time": "2026-12-27T20:57:08.817Z",
+      "text": "Failed to load resource: the server responded with a status of 404 (Not Found)"
+    }
+  ],
+  "pageErrors": [],
+  "failedRequests": []
+}

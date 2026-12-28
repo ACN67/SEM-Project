@@ -1,5 +1,6 @@
 """Atomic storage and frozen-version queries for raw tabular observations."""
 from contextlib import closing
+import json
 from pathlib import Path
 
 from ..contracts import models as m
@@ -63,16 +64,19 @@ class MetricRepository:
             return []
         placeholders = ",".join(["%s"] * len(source_version_ids))
         with closing(self._connect()) as connection, connection.cursor() as cursor:
-            cursor.execute("SELECT m.payload,c.industry,v.metadata_json FROM metrics m "
+            cursor.execute("SELECT m.payload,c.industry,v.metadata_json,l.payload FROM metrics m "
                            "JOIN evidences e ON e.evidence_id=m.evidence_id "
                            "JOIN chunks c ON c.chunk_id=e.chunk_id "
                            "JOIN document_versions v ON v.document_version_id=m.document_version_id "
+                           "LEFT JOIN knowledge_labels l ON l.document_version_id=v.document_version_id "
                            f"WHERE v.ingest_status='READY' AND v.document_version_id IN ({placeholders}) "
                            "ORDER BY m.metric_id", tuple(source_version_ids))
             rows = cursor.fetchall()
         result = []
-        for payload, industry, metadata in rows:
+        for payload, industry, metadata, labels in rows:
             metric = m.Metric.model_validate_json(payload)
+            tags = json.loads(labels) if labels else {}
+            doc_industries = tags.get("industries") or ([industry] if industry else [])
             with closing(self._connect()) as connection, connection.cursor() as cursor:
                 ids=metric.source_evidence_ids
                 if not ids:
@@ -85,9 +89,12 @@ class MetricRepository:
                 continue
             if any(values and actual not in values for values, actual in (
                 (filters.entity_ids, metric.entity_id), (filters.indicators, metric.indicator),
-                (filters.periods, metric.period), (filters.regions, metric.region),
-                (filters.industries, industry),
+                (filters.periods, metric.period),
             )):
+                continue
+            if filters.industries and not set(filters.industries).intersection(doc_industries):
+                continue
+            if filters.regions and metric.region not in filters.regions:
                 continue
             result.append(metric)
         return result

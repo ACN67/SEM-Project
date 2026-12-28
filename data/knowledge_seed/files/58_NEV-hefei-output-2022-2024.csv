@@ -1,0 +1,4 @@
+indicator,name,entity_id,period,granularity,region,scope,raw_value,raw_unit,multiplier,unit,currency
+nev_output,nev_output,,2022,year,合肥,合肥市统计与官方公开口径；全市新能源汽车年度产量,25.5,万辆,10000,辆,
+nev_output,nev_output,,2023,year,合肥,合肥市统计与官方公开口径；全市新能源汽车年度产量,74.6,万辆,10000,辆,
+nev_output,nev_output,,2024,year,合肥,合肥市统计与官方公开口径；全市新能源汽车年度产量,137.6,万辆,10000,辆,

@@ -6,7 +6,7 @@ from decimal import Decimal, ROUND_HALF_UP
 import re
 
 from ..contracts import models as m
-from .common import DISPLAY_FACTORS, make_issue, metric_decimal, sort_issues
+from .common import DISPLAY_FACTORS, display_value, make_issue, metric_decimal, sort_issues
 
 CHAPTER_RULES = ("structure", "sources", "metrics", "charts")
 REPORT_RULES = (*CHAPTER_RULES, "dependencies", "freshness")
@@ -98,11 +98,22 @@ def _facts(chapter: m.Chapter) -> list[m.Fact]:
 
 _UNITS = r"万辆|亿元|万元|辆|元|%|GWh|万套|套|家"
 _NUMBER = r"[-+]?\d+(?:\.\d+)?"
-_HEADER = re.compile(rf"[（(]\s*(?:单位[：:]\s*)?({_UNITS})\s*[）)]")
+_HEADER = re.compile(
+    rf"(?:[（(]\s*(?:单位[：:]\s*)?({_UNITS})(?:\s*[，,、/][^）)]*)?\s*[）)]|[/／]\s*({_UNITS})\s*$)"
+)
+
+
+def _header_unit(column: str) -> str | None:
+    match = _HEADER.search(_normalize(column))
+    if not match:
+        return None
+    return match.group(1) or match.group(2)
 
 
 def _normalize(text):
-    text = text.replace(",", "").replace("％", "%").replace("−", "-")
+    # Only strip valid thousands-grouping commas (groups of 3 digits), never malformed ones like "1，23.4".
+    text = re.sub(r"(?<=\d)[,，](?=\d{3}(?:[,，]\d{3})*(?:\.\d+)?(?!\d))", "", text)
+    text = text.replace("％", "%").replace("−", "-")
     return re.sub(r"(?:下降|减少|下滑|降低|回落|负增长)\s*(?=\d+(?:\.\d+)?\s*%)", "-", text)
 
 
@@ -111,25 +122,48 @@ def _amounts(text):
             re.findall(rf"({_NUMBER})\s*({_UNITS})", _normalize(text))]
 
 
+def _amounts_with_approx(text):
+    normalized = _normalize(text)
+    result = []
+    for match in re.finditer(rf"(约为?|大约|近)?\s*({_NUMBER})\s*({_UNITS})", normalized):
+        prefix, raw, unit = match.groups()
+        result.append((Decimal(raw), unit, bool(prefix)))
+    return result
+
+
 def _compatible(source, shown):
     return source == shown or (source, shown) in DISPLAY_FACTORS or (shown, source) in DISPLAY_FACTORS
 
 
-def _matches(actual, unit, metric):
+def _matches(actual, unit, metric, *, approx: bool = False):
     expected = metric_decimal(metric)
     if expected is None:
         return False
     if metric.unit == unit:
-        if unit != "%":
+        if unit != "%" and not approx:
             return actual == expected
     elif (factor := DISPLAY_FACTORS.get((metric.unit, unit))) is not None:
         expected /= factor
     elif (factor := DISPLAY_FACTORS.get((unit, metric.unit))) is not None:
-        return actual == expected * factor
+        expected = expected * factor
+        if not approx:
+            return actual == expected
     else:
         return False
     rounded = expected.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-    return actual == expected or (rounded != 0 and actual == rounded)
+    if actual == expected or (rounded != 0 and actual == rounded):
+        return True
+    if approx:
+        for quantum in (Decimal("0.1"), Decimal("1")):
+            approx_val = expected.quantize(quantum, rounding=ROUND_HALF_UP)
+            if approx_val != 0 and actual == approx_val:
+                return True
+    return False
+
+
+def _expected_hint(linked: list[m.Metric]) -> str:
+    parts = [f"{item.metric_id}={display_value(item)}（原值 {item.value} {item.unit}）" for item in linked[:4]]
+    return "；".join(parts)
 
 
 def _check_paragraph_numbers(
@@ -142,15 +176,26 @@ def _check_paragraph_numbers(
     linked = [metric_map[item] for item in paragraph.metric_ids if item in metric_map]
     cited = {amount for key in paragraph.evidence_ids
              if (ev := (evidence_map or {}).get(key)) for amount in _amounts(ev.excerpt)}
-    for actual, unit in _amounts(paragraph.text):
-        if not linked or any(_matches(actual, unit, metric) for metric in linked):
+    parsed_amounts = _amounts_with_approx(paragraph.text)
+    matched_units = {
+        unit for actual, unit, is_approx in parsed_amounts
+        if linked and any(_matches(actual, unit, metric, approx=is_approx) for metric in linked)
+    }
+    for actual, unit, is_approx in parsed_amounts:
+        if not linked or any(_matches(actual, unit, metric, approx=is_approx) for metric in linked):
             continue
-        if (actual, unit) in cited and (unit == "%" or not any(_compatible(x.unit, unit) for x in linked)):
+        # Only exempt a cited excerpt figure if either no linked metric shares a compatible unit,
+        # or the linked metric itself is already faithfully matched in the same paragraph.
+        if (actual, unit) in cited and (
+            unit == "%"
+            or not any(_compatible(x.unit, unit) for x in linked)
+            or any(_compatible(mu, unit) for mu in matched_units)
+        ):
             continue
         compatible = any(_compatible(metric.unit, unit) for metric in linked)
         issues.append(make_issue(
             "BLOCK", "METRIC_VALUE_MISMATCH" if compatible else "METRIC_UNIT_MISMATCH",
-            f"正文数值 {actual} {unit} 与关联指标不一致",
+            f"正文数值 {actual} {unit} 与关联指标不一致（期望：{_expected_hint(linked)}）",
             chapter_id=chapter.chapter_id, block_id=paragraph.block_id, related_ids=paragraph.metric_ids,
         ))
 
@@ -197,25 +242,35 @@ def _check_table_numbers(
             linked = [metric_map[key] for key in cell.metric_ids if key in metric_map]
             if not linked or column_index >= len(table.columns):
                 continue
-            header = _HEADER.search(_normalize(table.columns[column_index]))
-            amounts = _amounts(cell.text)
+            col_name = table.columns[column_index]
+            header_u = _header_unit(col_name)
+            amounts = _amounts_with_approx(cell.text)
             raw = _normalize(cell.text).strip()
-            if re.fullmatch(_NUMBER, raw):
-                if header:
-                    amounts = [(Decimal(raw), header[1])]
-                elif len(linked) == 1 and not re.search("年|期间|季度|企业|公司|代码|序号", table.columns[column_index]):
-                    amounts = [(Decimal(raw), linked[0].unit)]
-            for actual, unit in amounts:
+            approx_cell = re.fullmatch(rf"(约为?|大约|近)?\s*({_NUMBER})", raw)
+            if approx_cell:
+                prefix, num_raw = approx_cell.groups()
+                if header_u:
+                    amounts = [(Decimal(num_raw), header_u, bool(prefix))]
+                elif len(linked) == 1 and not re.search("年|期间|季度|企业|公司|代码|序号", col_name):
+                    amounts = [(Decimal(num_raw), linked[0].unit, bool(prefix))]
+            elif not amounts and re.search(r"\d", raw) and not re.search("年|期间|季度|企业|公司|代码|序号", col_name):
+                issues.append(make_issue(
+                    "BLOCK", "METRIC_VALUE_MISMATCH",
+                    f"表格单元格含无法解析的数字格式（第 {row_index + 1} 行第 {column_index + 1} 列，列头「{col_name}」，单元格「{cell.text}」；期望：{_expected_hint(linked)}）",
+                    chapter_id=chapter.chapter_id, block_id=table.block_id, related_ids=cell.metric_ids,
+                ))
+                continue
+            for actual, unit, is_approx in amounts:
                 compatible = any(_compatible(metric.unit, unit) for metric in linked)
-                if header and header[1] != unit or not compatible:
+                if header_u and header_u != unit or not compatible:
                     code = "METRIC_UNIT_MISMATCH"
-                elif not any(_matches(actual, unit, metric) for metric in linked):
+                elif not any(_matches(actual, unit, metric, approx=is_approx) for metric in linked):
                     code = "METRIC_VALUE_MISMATCH"
                 else:
                     continue
                 issues.append(make_issue(
                     "BLOCK", code,
-                    f"表格数值或单位与关联指标不一致（第 {row_index + 1} 行第 {column_index + 1} 列）",
+                    f"表格数值或单位与关联指标不一致（第 {row_index + 1} 行第 {column_index + 1} 列，列头「{col_name}」，单元格「{cell.text}」，提取为 {actual} {unit}；期望：{_expected_hint(linked)}）",
                     chapter_id=chapter.chapter_id, block_id=table.block_id, related_ids=cell.metric_ids,
                 ))
     return issues

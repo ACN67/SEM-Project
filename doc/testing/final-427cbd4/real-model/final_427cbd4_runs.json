@@ -1,0 +1,154 @@
+{
+  "real_runs": {
+    "R01_existing_on_427cbd4": {
+      "report_id": "110e2e91d6ed4d9d83955939fa2366ff",
+      "version_id": "bb375bb921f2416d9baad36e90075c6e",
+      "status": "COMPLETED_WITH_WARNINGS",
+      "chapters": 8,
+      "charts": 3,
+      "tables": 5,
+      "pdf_pages": 15,
+      "jargon_hits": 0
+    },
+    "R02_enterprise_comparison": {
+      "tag": "R02",
+      "report_id": "e6f1520215d54a3ab7628551730c9a60",
+      "job_id": "1b21c56cc6604d74915428f3eba1c870",
+      "status": "FAILED",
+      "version_id": null,
+      "elapsed_s": 15.8,
+      "estimated_cost_cny": "0.4000",
+      "job_error": "code='QUALITY_BLOCK' message='章节质量检查存在 BLOCK 问题。' retryable=False details={'issues': ['issue_39bbfc02abdb3c68']}",
+      "chapters": [
+        {
+          "id": "conclusion",
+          "status": "SKIPPED",
+          "retries": 0,
+          "error": "code='DEPENDENCY_FAILED' message='依赖的章节「scope」未成功，本章已跳过。' retryable=False details={'failed_chapter_ids': ['differences', 'risks']}"
+        },
+        {
+          "id": "differences",
+          "status": "SKIPPED",
+          "retries": 0,
+          "error": "code='DEPENDENCY_FAILED' message='依赖的章节「scope」未成功，本章已跳过。' retryable=False details={'failed_chapter_ids': ['scope']}"
+        },
+        {
+          "id": "operations",
+          "status": "FAILED",
+          "retries": 0,
+          "error": "code='QUALITY_BLOCK' message='章节质量检查存在 BLOCK 问题。' retryable=False details={'issues': ['issue_3e8ef8b67ebfe808', 'issue_fdc32735baf08014', 'issue_e0e61da0260b7013']}"
+        },
+        {
+          "id": "profiles",
+          "status": "FAILED",
+          "retries": 0,
+          "error": "code='QUALITY_BLOCK' message='章节质量检查存在 BLOCK 问题。' retryable=False details={'issues': ['issue_476d320d888aa0a5']}"
+        },
+        {
+          "id": "risks",
+          "status": "SKIPPED",
+          "retries": 0,
+          "error": "code='DEPENDENCY_FAILED' message='依赖的章节「scope」未成功，本章已跳过。' retryable=False details={'failed_chapter_ids': ['scope']}"
+        },
+        {
+          "id": "scope",
+          "status": "FAILED",
+          "retries": 0,
+          "error": "code='QUALITY_BLOCK' message='章节质量检查存在 BLOCK 问题。' retryable=False details={'issues': ['issue_39bbfc02abdb3c68']}"
+        },
+        {
+          "id": "summary",
+          "status": "SKIPPED",
+          "retries": 0,
+          "error": "code='DEPENDENCY_FAILED' message='依赖的章节「scope」未成功，本章已跳过。' retryable=False details={'failed_chapter_ids': ['differences', 'risks', 'scope']}"
+        },
+        {
+          "id": "technology",
+          "status": "FAILED",
+          "retries": 0,
+          "error": "code='QUALITY_BLOCK' message='章节质量检查存在 BLOCK 问题。' retryable=False details={'issues': ['issue_c95efaeddf83d9c4']}"
+        }
+      ],
+      "exports": {}
+    },
+    "R03_industry_prosperity": {
+      "tag": "R03",
+      "report_id": "64785672521745b9ba0456bbb2063e7d",
+      "job_id": "4d4b9df1e30549538d2584979278feda",
+      "status": "COMPLETED",
+      "version_id": "e5581ec66eff4afa8e09213021de3d97",
+      "elapsed_s": 629.6,
+      "estimated_cost_cny": "0.7000",
+      "job_error": null,
+      "chapters": [
+        {
+          "id": "change",
+          "status": "SUCCEEDED",
+          "retries": 1,
+          "error": null
+        },
+        {
+          "id": "conclusion",
+          "status": "SUCCEEDED",
+          "retries": 0,
+          "error": null
+        },
+        {
+          "id": "drivers",
+          "status": "SUCCEEDED",
+          "retries": 0,
+          "error": null
+        },
+        {
+          "id": "quarterly",
+          "status": "SUCCEEDED",
+          "retries": 0,
+          "error": null
+        },
+        {
+          "id": "scope",
+          "status": "SUCCEEDED",
+          "retries": 0,
+          "error": null
+        },
+        {
+          "id": "summary",
+          "status": "SUCCEEDED",
+          "retries": 0,
+          "error": null
+        }
+      ],
+      "exports": {
+        "docx": {
+          "status": "READY",
+          "size_bytes": 180830
+        },
+        "pdf": {
+          "status": "READY",
+          "size_bytes": 501679
+        }
+      },
+      "chart_count": 2,
+      "evidence_count": 60,
+      "metric_count": 41,
+      "quality_issues": []
+    }
+  },
+  "nonfunctional": {
+    "N01_reports_list_20x": {
+      "avg_ms": 98.86,
+      "max_ms": 252.38,
+      "min_ms": 71.24
+    },
+    "N02_admin_auth": {
+      "unauth_documents_upload_status": 422,
+      "unauth_model_config_status": 401,
+      "pass": false
+    },
+    "N04_snapshot_reload": {
+      "r01_reloaded": true,
+      "r01_chapters": 8,
+      "r01_charts": 3
+    }
+  }
+}

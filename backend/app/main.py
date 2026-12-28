@@ -11,6 +11,8 @@ environment, so pass --factory):
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
+from datetime import timedelta
+import logging
 
 from fastapi import FastAPI
 
@@ -33,6 +35,7 @@ from .quality import QualityService
 from .templates.catalog import TemplateCatalog
 
 ROUTER_PREFIX = "/api/v1"
+logger = logging.getLogger(__name__)
 
 
 def _build_services(settings: Settings) -> AppServices:
@@ -73,6 +76,10 @@ def _build_services(settings: Settings) -> AppServices:
             return knowledge.pipeline.process(version, labels=labels)
 
     else:
+        logger.warning(
+            "DATABASE_URL is not configured; falling back to DEMO mode (MemoryStore + W5FixtureKnowledge). "
+            "Load .env before starting uvicorn for production MySQL + Chroma."
+        )
         store = MemoryStore()
         from .orchestration.fixture_knowledge import W5FixtureKnowledge
 
@@ -80,6 +87,10 @@ def _build_services(settings: Settings) -> AppServices:
         seed_demo_documents(store, fixture)
         knowledge = DemoKnowledge(fixture, store)
     catalog = TemplateCatalog()
+    if not settings.model_configured:
+        logger.warning(
+            "MODEL_BASE_URL/MODEL_NAME/MODEL_API_KEY incomplete; falling back to FixedWriter (demo output)."
+        )
     generation = (
         GenerationService(ChatCompletionsClient(
             settings.model_base_url,
@@ -102,6 +113,7 @@ def _build_services(settings: Settings) -> AppServices:
         max_parallel_chapters=settings.chapter_concurrency,
         budget_cny=settings.budget_cny,
         per_call_reserve_cny=settings.per_call_reserve_cny,
+        worker_lost_after=timedelta(seconds=max(90.0, settings.model_timeout_seconds + 60.0)),
         ingest_runner=ingest_runner,
     )
     from .knowledge.admin_service import AdminKnowledgeService
@@ -148,6 +160,19 @@ def create_app(
         reports_router, jobs_router, exports_router,
     ):
         app.include_router(router, prefix=ROUTER_PREFIX)
+
+    @app.get(f"{ROUTER_PREFIX}/health")
+    def health() -> dict:
+        s = app.state.services.settings
+        is_prod = bool(s.database_url and s.model_configured)
+        return {
+            "status": "ok",
+            "mode": "production" if is_prod else "demo",
+            "database_configured": bool(s.database_url),
+            "model_configured": s.model_configured,
+            "model_name": app.state.services.orchestration.model_id,
+        }
+
     return app
 
 

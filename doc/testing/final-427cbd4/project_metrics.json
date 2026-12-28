@@ -1,0 +1,623 @@
+{
+  "captured_at": "2026-12-27T15:54:29",
+  "commit": "427cbd4d03a45aaa3617a75a33a04060002fa29d",
+  "pr_total": 42,
+  "pr_merged": 42,
+  "issue_total": 9,
+  "issue_closed": 9,
+  "issue_open": 0,
+  "open_issues": [],
+  "prs": [
+    {
+      "author": {
+        "id": "U_kgDOENsvlA",
+        "is_bot": false,
+        "login": "ACN67",
+        "name": ""
+      },
+      "createdAt": "2026-12-26T13:08:42Z",
+      "mergedAt": "2026-12-26T13:09:09Z",
+      "number": 51,
+      "state": "MERGED",
+      "title": "feat: report quality, source attribution, retrieval, 3-chart layout, and DOCX polish"
+    },
+    {
+      "author": {
+        "id": "U_kgDOENsvlA",
+        "is_bot": false,
+        "login": "ACN67",
+        "name": ""
+      },
+      "createdAt": "2026-12-21T02:36:31Z",
+      "mergedAt": "2026-12-21T02:38:20Z",
+      "number": 50,
+      "state": "MERGED",
+      "title": "fix: 终期前 P0/P1 漏洞加固与五大产业全量研发/规模指标补齐"
+    },
+    {
+      "author": {
+        "id": "U_kgDOENsvlA",
+        "is_bot": false,
+        "login": "ACN67",
+        "name": ""
+      },
+      "createdAt": "2026-12-18T16:29:45Z",
+      "mergedAt": "2026-12-18T16:31:40Z",
+      "number": 49,
+      "state": "MERGED",
+      "title": "feat(kb): 预置 47 份五大产业知识库包、管理员模型配置热更新与组员上手 README"
+    },
+    {
+      "author": {
+        "id": "U_kgDOENsvlA",
+        "is_bot": false,
+        "login": "ACN67",
+        "name": ""
+      },
+      "createdAt": "2026-12-15T16:57:57Z",
+      "mergedAt": "2026-12-15T16:59:56Z",
+      "number": 48,
+      "state": "MERGED",
+      "title": "feat(kb): 管理员知识库管理后台与半自动化入库流水线"
+    },
+    {
+      "author": {
+        "id": "U_kgDOENsvlA",
+        "is_bot": false,
+        "login": "ACN67",
+        "name": ""
+      },
+      "createdAt": "2026-12-15T16:01:23Z",
+      "mergedAt": "2026-12-15T16:03:38Z",
+      "number": 47,
+      "state": "MERGED",
+      "title": "feat(export): add chart value labels, summary callouts, and v2 bar-chart templates"
+    },
+    {
+      "author": {
+        "id": "U_kgDOENsvlA",
+        "is_bot": false,
+        "login": "ACN67",
+        "name": ""
+      },
+      "createdAt": "2026-12-15T15:24:25Z",
+      "mergedAt": "2026-12-15T15:26:34Z",
+      "number": 46,
+      "state": "MERGED",
+      "title": "fix(export): balance DOCX table column widths and prevent row splits across pages"
+    },
+    {
+      "author": {
+        "id": "U_kgDOENsvlA",
+        "is_bot": false,
+        "login": "ACN67",
+        "name": ""
+      },
+      "createdAt": "2026-12-15T12:51:01Z",
+      "mergedAt": "2026-12-15T12:52:49Z",
+      "number": 45,
+      "state": "MERGED",
+      "title": "docs(testing): archive #34 KB verification, real browser E2E, and W5 #11 cleanup"
+    },
+    {
+      "author": {
+        "id": "U_kgDOENsvlA",
+        "is_bot": false,
+        "login": "ACN67",
+        "name": ""
+      },
+      "createdAt": "2026-12-15T12:35:53Z",
+      "mergedAt": "2026-12-15T12:37:43Z",
+      "number": 44,
+      "state": "MERGED",
+      "title": "docs(testing): update W8-W9 evidence index with real-model and deployment results"
+    },
+    {
+      "author": {
+        "id": "U_kgDOENsvlA",
+        "is_bot": false,
+        "login": "ACN67",
+        "name": ""
+      },
+      "createdAt": "2026-12-15T12:31:37Z",
+      "mergedAt": "2026-12-15T12:34:11Z",
+      "number": 43,
+      "state": "MERGED",
+      "title": "fix(orchestration): allow single retry for correctable quality blocks and refine focus scope prompt"
+    },
+    {
+      "author": {
+        "id": "U_kgDOENsvlA",
+        "is_bot": false,
+        "login": "ACN67",
+        "name": ""
+      },
+      "createdAt": "2026-12-15T11:45:05Z",
+      "mergedAt": "2026-12-15T11:47:08Z",
+      "number": 42,
+      "state": "MERGED",
+      "title": "fix(orchestration): align W5 fixture filters and tighten generation prompts"
+    },
+    {
+      "author": {
+        "id": "U_kgDOENsvlA",
+        "is_bot": false,
+        "login": "ACN67",
+        "name": ""
+      },
+      "createdAt": "2026-12-15T11:33:19Z",
+      "mergedAt": "2026-12-15T11:35:02Z",
+      "number": 41,
+      "state": "MERGED",
+      "title": "fix(generation): clarify missing_evidence required flag in prompts"
+    },
+    {
+      "author": {
+        "id": "U_kgDOENsvlA",
+        "is_bot": false,
+        "login": "ACN67",
+        "name": ""
+      },
+      "createdAt": "2026-12-15T11:15:11Z",
+      "mergedAt": "2026-12-15T11:17:42Z",
+      "number": 40,
+      "state": "MERGED",
+      "title": "fix(config): unquote MySQL URL credentials and support model reasoning effort"
+    },
+    {
+      "author": {
+        "id": "U_kgDOENsvlA",
+        "is_bot": false,
+        "login": "ACN67",
+        "name": ""
+      },
+      "createdAt": "2026-12-15T09:45:20Z",
+      "mergedAt": "2026-12-15T09:47:22Z",
+      "number": 39,
+      "state": "MERGED",
+      "title": "feat(orchestration): support bounded parallel chapter execution (R11)"
+    },
+    {
+      "author": {
+        "id": "U_kgDOENsvlA",
+        "is_bot": false,
+        "login": "ACN67",
+        "name": ""
+      },
+      "createdAt": "2026-12-15T09:36:26Z",
+      "mergedAt": "2026-12-15T09:38:18Z",
+      "number": 38,
+      "state": "MERGED",
+      "title": "feat(export): wire LibreOffice PDF converter into app entry (R13)"
+    },
+    {
+      "author": {
+        "id": "U_kgDOENsvlA",
+        "is_bot": false,
+        "login": "ACN67",
+        "name": ""
+      },
+      "createdAt": "2026-12-15T09:31:23Z",
+      "mergedAt": "2026-12-15T09:33:21Z",
+      "number": 37,
+      "state": "MERGED",
+      "title": "fix(orchestration): refresh edited chapter summary and shared facts (R12)"
+    },
+    {
+      "author": {
+        "id": "U_kgDOD38Oww",
+        "is_bot": false,
+        "login": "YunMu63",
+        "name": ""
+      },
+      "createdAt": "2026-12-09T03:21:59Z",
+      "mergedAt": "2026-12-09T15:55:20Z",
+      "number": 30,
+      "state": "MERGED",
+      "title": "feat(frontend): 支持五类报告快捷填写与表单草稿保留"
+    },
+    {
+      "author": {
+        "id": "U_kgDOCvUjwg",
+        "is_bot": false,
+        "login": "Chenyyyyyy666",
+        "name": "Chenyyyyyy"
+      },
+      "createdAt": "2026-12-07T11:14:10Z",
+      "mergedAt": "2026-12-07T11:16:17Z",
+      "number": 29,
+      "state": "MERGED",
+      "title": "docs(testing): record final quality regression baseline"
+    },
+    {
+      "author": {
+        "id": "U_kgDOCvUjwg",
+        "is_bot": false,
+        "login": "Chenyyyyyy666",
+        "name": "Chenyyyyyy"
+      },
+      "createdAt": "2026-12-07T10:14:25Z",
+      "mergedAt": "2026-12-07T11:11:15Z",
+      "number": 28,
+      "state": "MERGED",
+      "title": "docs(testing): add W8-W9 acceptance evidence index"
+    },
+    {
+      "author": {
+        "id": "U_kgDODPqSlQ",
+        "is_bot": false,
+        "login": "FushengZzz",
+        "name": ""
+      },
+      "createdAt": "2026-12-07T08:31:52Z",
+      "mergedAt": "2026-12-07T11:08:14Z",
+      "number": 27,
+      "state": "MERGED",
+      "title": "feat(orchestration): chapter editing and rewrite with version guards (R12)"
+    },
+    {
+      "author": {
+        "id": "U_kgDOENsvlA",
+        "is_bot": false,
+        "login": "ACN67",
+        "name": ""
+      },
+      "createdAt": "2026-12-01T11:11:21Z",
+      "mergedAt": "2026-12-01T11:14:07Z",
+      "number": 26,
+      "state": "MERGED",
+      "title": "docs(midterm): archive presentation and system design report"
+    },
+    {
+      "author": {
+        "id": "U_kgDOD38Oww",
+        "is_bot": false,
+        "login": "YunMu63",
+        "name": ""
+      },
+      "createdAt": "2026-11-30T07:11:09Z",
+      "mergedAt": "2026-11-30T07:22:17Z",
+      "number": 25,
+      "state": "MERGED",
+      "title": "新增报告首页与演示页，统一工作台白蓝配色"
+    },
+    {
+      "author": {
+        "id": "U_kgDOD38Oww",
+        "is_bot": false,
+        "login": "YunMu63",
+        "name": ""
+      },
+      "createdAt": "2026-11-29T13:18:56Z",
+      "mergedAt": "2026-11-30T04:36:03Z",
+      "number": 24,
+      "state": "MERGED",
+      "title": "feat(frontend): 实现五类产业报告工作台与版本化导出交互"
+    },
+    {
+      "author": {
+        "id": "U_kgDOCvUjwg",
+        "is_bot": false,
+        "login": "Chenyyyyyy666",
+        "name": "Chenyyyyyy"
+      },
+      "createdAt": "2026-11-29T06:21:23Z",
+      "mergedAt": "2026-11-30T04:31:21Z",
+      "number": 23,
+      "state": "MERGED",
+      "title": "docs(data): complete W5 independent review and tariff scope"
+    },
+    {
+      "author": {
+        "id": "U_kgDODPqSlQ",
+        "is_bot": false,
+        "login": "FushengZzz",
+        "name": ""
+      },
+      "createdAt": "2026-11-28T10:01:12Z",
+      "mergedAt": "2026-11-28T14:16:10Z",
+      "number": 22,
+      "state": "MERGED",
+      "title": "chore(ci): add CI workflow, unit requirements and runbook docs"
+    },
+    {
+      "author": {
+        "id": "U_kgDODPqSlQ",
+        "is_bot": false,
+        "login": "FushengZzz",
+        "name": ""
+      },
+      "createdAt": "2026-11-28T08:03:08Z",
+      "mergedAt": "2026-11-28T14:07:59Z",
+      "number": 21,
+      "state": "MERGED",
+      "title": "feat(api): FastAPI entry, HTTP routes and demo wiring"
+    },
+    {
+      "author": {
+        "id": "U_kgDODPqSlQ",
+        "is_bot": false,
+        "login": "FushengZzz",
+        "name": ""
+      },
+      "createdAt": "2026-11-28T06:53:45Z",
+      "mergedAt": "2026-11-28T14:06:49Z",
+      "number": 20,
+      "state": "MERGED",
+      "title": "feat(orchestration): schedule jobs, run the chapter DAG and exports"
+    },
+    {
+      "author": {
+        "id": "U_kgDODPqSlQ",
+        "is_bot": false,
+        "login": "FushengZzz",
+        "name": ""
+      },
+      "createdAt": "2026-11-28T05:54:42Z",
+      "mergedAt": "2026-11-28T09:51:30Z",
+      "number": 19,
+      "state": "MERGED",
+      "title": "feat(database): add orchestration tables and report stores"
+    },
+    {
+      "author": {
+        "id": "U_kgDOENsvlA",
+        "is_bot": false,
+        "login": "ACN67",
+        "name": ""
+      },
+      "createdAt": "2026-11-27T16:55:57Z",
+      "mergedAt": "2026-11-28T03:56:53Z",
+      "number": 18,
+      "state": "MERGED",
+      "title": "feat(knowledge): add W5 source acquisition and ingestion verification"
+    },
+    {
+      "author": {
+        "id": "U_kgDOENsvlA",
+        "is_bot": false,
+        "login": "ACN67",
+        "name": ""
+      },
+      "createdAt": "2026-11-27T16:41:08Z",
+      "mergedAt": "2026-11-28T03:28:00Z",
+      "number": 17,
+      "state": "MERGED",
+      "title": "feat(templates): add prosperity investment and overseas reports"
+    },
+    {
+      "author": {
+        "id": "U_kgDOENsvlA",
+        "is_bot": false,
+        "login": "ACN67",
+        "name": ""
+      },
+      "createdAt": "2026-11-27T11:22:23Z",
+      "mergedAt": "2026-11-27T12:01:20Z",
+      "number": 16,
+      "state": "MERGED",
+      "title": "feat(knowledge): retrieve evidence within indexed frozen versions"
+    },
+    {
+      "author": {
+        "id": "U_kgDOENsvlA",
+        "is_bot": false,
+        "login": "ACN67",
+        "name": ""
+      },
+      "createdAt": "2026-11-27T11:18:43Z",
+      "mergedAt": "2026-11-27T12:01:14Z",
+      "number": 15,
+      "state": "MERGED",
+      "title": "feat(export): publish versioned Word and PDF artifacts"
+    },
+    {
+      "author": {
+        "id": "U_kgDOENsvlA",
+        "is_bot": false,
+        "login": "ACN67",
+        "name": ""
+      },
+      "createdAt": "2026-11-26T17:25:31Z",
+      "mergedAt": "2026-11-26T18:15:51Z",
+      "number": 14,
+      "state": "MERGED",
+      "title": "fix(export): complete W3/K3 evidence handoff and chart provenance"
+    },
+    {
+      "author": {
+        "id": "U_kgDOENsvlA",
+        "is_bot": false,
+        "login": "ACN67",
+        "name": ""
+      },
+      "createdAt": "2026-11-26T13:22:12Z",
+      "mergedAt": "2026-11-26T13:49:53Z",
+      "number": 10,
+      "state": "MERGED",
+      "title": "feat(export): render chart assets and evidence citations"
+    },
+    {
+      "author": {
+        "id": "U_kgDOENsvlA",
+        "is_bot": false,
+        "login": "ACN67",
+        "name": ""
+      },
+      "createdAt": "2026-11-26T13:18:58Z",
+      "mergedAt": "2026-11-26T13:49:39Z",
+      "number": 9,
+      "state": "MERGED",
+      "title": "feat(knowledge): extract and persist located text evidence"
+    },
+    {
+      "author": {
+        "id": "U_kgDOENsvlA",
+        "is_bot": false,
+        "login": "ACN67",
+        "name": ""
+      },
+      "createdAt": "2026-11-26T12:33:44Z",
+      "mergedAt": "2026-11-26T13:01:14Z",
+      "number": 8,
+      "state": "MERGED",
+      "title": "feat(export): render frozen snapshots to DOCX"
+    },
+    {
+      "author": {
+        "id": "U_kgDOENsvlA",
+        "is_bot": false,
+        "login": "ACN67",
+        "name": ""
+      },
+      "createdAt": "2026-11-26T12:33:40Z",
+      "mergedAt": "2026-11-26T13:01:10Z",
+      "number": 7,
+      "state": "MERGED",
+      "title": "feat(knowledge): extract and query raw tabular metrics"
+    },
+    {
+      "author": {
+        "id": "U_kgDOCvUjwg",
+        "is_bot": false,
+        "login": "Chenyyyyyy666",
+        "name": "Chenyyyyyy"
+      },
+      "createdAt": "2026-11-26T09:06:55Z",
+      "mergedAt": "2026-11-26T13:06:12Z",
+      "number": 6,
+      "state": "MERGED",
+      "title": "feat(quality): add fixture flow and PNG rendering"
+    },
+    {
+      "author": {
+        "id": "U_kgDOCvUjwg",
+        "is_bot": false,
+        "login": "Chenyyyyyy666",
+        "name": "Chenyyyyyy"
+      },
+      "createdAt": "2026-11-25T06:17:30Z",
+      "mergedAt": "2026-11-25T12:46:22Z",
+      "number": 5,
+      "state": "MERGED",
+      "title": "feat(data): add reviewed W5 acceptance pack"
+    },
+    {
+      "author": {
+        "id": "U_kgDOENsvlA",
+        "is_bot": false,
+        "login": "ACN67",
+        "name": ""
+      },
+      "createdAt": "2026-11-23T09:57:32Z",
+      "mergedAt": "2026-11-23T14:43:31Z",
+      "number": 4,
+      "state": "MERGED",
+      "title": "feat(templates): 实现 K1 首批报告模板"
+    },
+    {
+      "author": {
+        "id": "U_kgDOENsvlA",
+        "is_bot": false,
+        "login": "ACN67",
+        "name": ""
+      },
+      "createdAt": "2026-11-23T09:57:27Z",
+      "mergedAt": "2026-11-23T14:43:21Z",
+      "number": 3,
+      "state": "MERGED",
+      "title": "feat(knowledge): 实现 W1 资料受理与版本管理"
+    },
+    {
+      "author": {
+        "id": "U_kgDODC-1Lg",
+        "is_bot": false,
+        "login": "yorusacri",
+        "name": "yorusacri"
+      },
+      "createdAt": "2026-11-23T07:44:54Z",
+      "mergedAt": "2026-11-23T09:35:51Z",
+      "number": 2,
+      "state": "MERGED",
+      "title": "feat(generation): 实现智能报告生成模块"
+    },
+    {
+      "author": {
+        "id": "U_kgDOCvUjwg",
+        "is_bot": false,
+        "login": "Chenyyyyyy666",
+        "name": "Chenyyyyyy"
+      },
+      "createdAt": "2026-11-23T02:55:21Z",
+      "mergedAt": "2026-11-23T03:02:30Z",
+      "number": 1,
+      "state": "MERGED",
+      "title": "feat(quality): implement deterministic metrics and validation"
+    }
+  ],
+  "issues": [
+    {
+      "closedAt": "2026-12-15T12:34:34Z",
+      "createdAt": "2026-12-15T09:18:09Z",
+      "number": 36,
+      "state": "CLOSED",
+      "title": "[R11/N01-N04][Design & Acceptance] 明确章节并行调度取舍并完成目标部署机后端非功能验收"
+    },
+    {
+      "closedAt": "2026-12-15T15:38:33Z",
+      "createdAt": "2026-12-15T09:18:07Z",
+      "number": 35,
+      "state": "CLOSED",
+      "title": "[R09/R10][Acceptance] 完成真实模型五类报告质检复核并更新 W8–W9 验收矩阵"
+    },
+    {
+      "closedAt": "2026-12-15T12:49:32Z",
+      "createdAt": "2026-12-15T09:18:05Z",
+      "number": 34,
+      "state": "CLOSED",
+      "title": "[R06][Deployment] 完成目标部署库 010–021 迁移与资料入库/检索复验"
+    },
+    {
+      "closedAt": "2026-12-15T12:34:12Z",
+      "createdAt": "2026-12-15T09:18:03Z",
+      "number": 33,
+      "state": "CLOSED",
+      "title": "[R08][Acceptance] 完成五类报告真实大模型全链路生成与成本留痕验收"
+    },
+    {
+      "closedAt": "2026-12-15T12:34:28Z",
+      "createdAt": "2026-12-15T09:18:01Z",
+      "number": 32,
+      "state": "CLOSED",
+      "title": "[R13][Integration] 补齐应用入口 PDF 转换器接线并验证网页端真实导出"
+    },
+    {
+      "closedAt": "2026-12-15T09:33:22Z",
+      "createdAt": "2026-12-15T09:17:59Z",
+      "number": 31,
+      "state": "CLOSED",
+      "title": "[R12][Bug] 修复章节手工编辑后旧摘要与事实候选继承到下游重写的问题"
+    },
+    {
+      "closedAt": "2026-11-29T06:19:29Z",
+      "createdAt": "2026-11-26T13:49:46Z",
+      "number": 13,
+      "state": "CLOSED",
+      "title": "[R05][Evidence Gap] 补充普通关税税目和税率"
+    },
+    {
+      "closedAt": "2026-12-15T12:41:50Z",
+      "createdAt": "2026-11-26T13:49:39Z",
+      "number": 12,
+      "state": "CLOSED",
+      "title": "[R04][Evidence Gap] 补齐招商接洽和规划来源"
+    },
+    {
+      "closedAt": "2026-11-29T06:19:34Z",
+      "createdAt": "2026-11-26T13:49:32Z",
+      "number": 11,
+      "state": "CLOSED",
+      "title": "[W5][Dependency] 补齐真实来源并确定网页证据入库方式"
+    }
+  ]
+}

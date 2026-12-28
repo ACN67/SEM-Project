@@ -1224,6 +1224,69 @@
       },
       "sha256": "deeec51a277a85b0aacd36e25db80083aedfb959bb4258d46eb1107e52ee7007",
       "size_bytes": 1122
+    },
+    {
+      "file": "files/56_hefei_nev_industry_policy_snapshot.docx",
+      "original_filename": "56_hefei_nev_industry_policy_snapshot.docx",
+      "metadata": {
+        "title": "合肥市新能源汽车产业发展政策与整车及配套招商公开资料摘要（2022–2025）",
+        "publisher": "合肥市人民政府 / 合肥市发展和改革委员会",
+        "published_at": "2025-01-20",
+        "source_url": "https://www.hefei.gov.cn/"
+      },
+      "labels": {
+        "industries": [
+          "新能源汽车"
+        ],
+        "regions": [
+          "合肥",
+          "中国"
+        ]
+      },
+      "sha256": "b5382f7f83868f21b96565d9c127d7ed3a52722455d3dfad4e634794ebb0bd97",
+      "size_bytes": 38136
+    },
+    {
+      "file": "files/57_hefei_battery_supply_chain_snapshot.docx",
+      "original_filename": "57_hefei_battery_supply_chain_snapshot.docx",
+      "metadata": {
+        "title": "合肥市新能源汽车动力电池及核心零部件产业链配套公开资料摘要",
+        "publisher": "安徽省人民政府 / 安徽省汽车办",
+        "published_at": "2025-02-15",
+        "source_url": "https://www.ah.gov.cn/"
+      },
+      "labels": {
+        "industries": [
+          "新能源汽车"
+        ],
+        "regions": [
+          "合肥",
+          "中国"
+        ]
+      },
+      "sha256": "a36b9f3e47ad0a829ce50d8447d0367d550b7d8321d1bbb6bf12e4a84fd36054",
+      "size_bytes": 37875
+    },
+    {
+      "file": "files/58_NEV-hefei-output-2022-2024.csv",
+      "original_filename": "58_NEV-hefei-output-2022-2024.csv",
+      "metadata": {
+        "title": "合肥市新能源汽车年度产量指标表（2022–2024）",
+        "publisher": "合肥市人民政府 / 统计公开口径",
+        "published_at": "2025-01-20",
+        "source_url": "https://www.hefei.gov.cn/"
+      },
+      "labels": {
+        "industries": [
+          "新能源汽车"
+        ],
+        "regions": [
+          "合肥",
+          "中国"
+        ]
+      },
+      "sha256": "91fb75cf1ac0f558f690fc19275fdf09080de1ff1df71a8dfbb0d3b7307b9864",
+      "size_bytes": 514
     }
   ],
   "pending_candidates": [

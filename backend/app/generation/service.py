@@ -78,8 +78,13 @@ def _known_gaps(context: m.ChapterInput) -> list[m.Gap]:
             required=task.required,
         ))
     available = {item.indicator for item in context.metrics if item.value is not None}
+    reported_missing = {
+        gap.question.removesuffix(":required")
+        for gap in gaps
+        if gap.code == "MISSING_REQUIRED_METRIC"
+    }
     for indicator in dict.fromkeys(task.required_metrics):
-        if indicator not in available:
+        if indicator not in available and indicator not in reported_missing:
             gaps.append(m.Gap(
                 question=indicator, code="MISSING_REQUIRED_METRIC",
                 reason=f"缺少可用指标「{indicator}」。", required=task.required,
@@ -179,13 +184,23 @@ class GenerationService:
     def plan_outline(self, spec: m.Spec, template: m.Template) -> m.Outline:
         return plan_outline(spec, template)
 
-    def generate_chapter(self, input: m.ChapterInput) -> m.Chapter:
-        return self._generate(input, synthesis=bool(input.task.depends_on))
+    def generate_chapter(
+        self, input: m.ChapterInput, *, repair_feedback: list[dict] | None = None
+    ) -> m.Chapter:
+        return self._generate(input, synthesis=bool(input.task.depends_on), repair_feedback=repair_feedback)
 
-    def generate_synthesis(self, input: m.ChapterInput) -> m.Chapter:
-        return self._generate(input, synthesis=True)
+    def generate_synthesis(
+        self, input: m.ChapterInput, *, repair_feedback: list[dict] | None = None
+    ) -> m.Chapter:
+        return self._generate(input, synthesis=True, repair_feedback=repair_feedback)
 
-    def _generate(self, context: m.ChapterInput, *, synthesis: bool) -> m.Chapter:
+    def _generate(
+        self,
+        context: m.ChapterInput,
+        *,
+        synthesis: bool,
+        repair_feedback: list[dict] | None = None,
+    ) -> m.Chapter:
         _check_context(context)
         gaps = _known_gaps(context)
         task = context.task
@@ -206,8 +221,10 @@ class GenerationService:
         payload["display_values"] = {item.metric_id: display_value(item) for item in context.metrics}
         if isinstance(context.spec, m.Prosperity):
             payload["quarterly_analysis"] = quarterly_analysis(context.spec, context.metrics)
+        if repair_feedback:
+            payload["repair_feedback"] = repair_feedback
         raw = self._writer.complete(
-            chapter_instructions(context.spec, synthesis=synthesis),
+            chapter_instructions(context.spec, synthesis=synthesis, has_repair_feedback=bool(repair_feedback)),
             json.dumps(payload, ensure_ascii=False, separators=(",", ":")),
         )
         chapter = _validate_output(raw, context)
